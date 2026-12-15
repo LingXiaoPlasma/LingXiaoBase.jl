@@ -2,7 +2,7 @@ module LingXiaoBaseAMReXExt
 
 using AMReX: AMReX
 using LingXiaoBase: LingXiaoBase, AbstractAMReXGrid, AbstractGeoShape, Bit, amr_core, bounding_box,
-    contains_point, in_expanded_buffer, is_fake_1d, is_fake_2d, ndim_spatial
+    contains_point, in_expanded_buffer, is_fake_1d, is_fake_2d, ndim_spatial, signed_distance
 using StaticArrays: SVector
 import LingXiaoBase: cell_volume, inv_cell_volume, mark_refined_cells!, mark_region_bits!,
     register_refine_shape!, sync_region_bits!, total_spatial_cells, update_cell_status!,
@@ -170,7 +170,9 @@ end
     )::Bool where {BS <: Union{Nothing, AbstractGeoShape}}
     use_body || return false
     if body_shape !== nothing
-        return contains_point(body_shape, x, y, z, fake_2d ? 2 : 3)
+        ndim = fake_2d ? 2 : 3
+        return strict_lt ? (signed_distance(body_shape, x, y, z, ndim) < 0) :
+            contains_point(body_shape, x, y, z, ndim)
     end
     dx = x - body_center[1]
     dy = y - body_center[2]

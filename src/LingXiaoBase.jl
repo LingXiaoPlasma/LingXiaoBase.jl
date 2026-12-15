@@ -27,6 +27,7 @@ using TimerOutputs: TimerOutputs, TimerOutput, @timeit, print_timer, reset_timer
 include("interfaces.jl")
 include("bitflags.jl")
 include("geometry.jl")
+include("triangle_mesh.jl")
 include("units.jl")
 include("callbacks.jl")
 include("execution.jl")
@@ -50,6 +51,7 @@ export simulation_time, simulation_step, grid, units
 export timer, reset_timer!, print_timer
 export Bit
 export signed_distance, contains_point, surface_normal, bounding_box, in_expanded_buffer, geo_shape
+export ShapeQuery, shape_query, bounding_radius, TriangleMeshShape, load_triangle_mesh
 export BoxShape, SphereShape, CylinderShape, EllipsoidShape, ShellShape
 export ParaboloidShape, CustomSDFShape, UnionShape, IntersectionShape, DifferenceShape, ComplementShape
 export AbstractRegionDetector, DynamicRegionShape, set_boxes!
@@ -111,6 +113,8 @@ export BenchmarkResult, write_benchmark_result, read_benchmark_result, import_le
             _ = contains_point(sh, 0.1, 0.1, 0.1, 2)
             _ = surface_normal(sh, 1.5, 0.2, -0.3)
             _ = bounding_box(sh)
+            _ = bounding_radius(sh)
+            _ = shape_query(sh, 1.5, 0.2, -0.3)
             _ = in_expanded_buffer(sh, 1.1, 0.2, 0.0, 0.25, 2)
         end
         nu = NormalizedUnits()

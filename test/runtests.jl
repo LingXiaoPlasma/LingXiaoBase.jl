@@ -2,7 +2,7 @@ using Test
 using AMReX: AMReX
 using Aqua
 using KernelAbstractions: KernelAbstractions, CPU
-using LinearAlgebra: I, diagm
+using LinearAlgebra: I, diagm, norm
 using LingXiaoBase
 using StaticArrays
 using TimerOutputs
@@ -328,6 +328,177 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
         @test in_expanded_buffer(u, -1.6, 0.0, 0.0, 0.25)
         @test (@allocated in_expanded_buffer(u, -1.6, 0.0, 0.0, 0.25)) == 0
         @test @inferred((s -> s.lo)(box)) == (-1.0, -2.0, -3.0)
+
+        @testset "shape_query & bounding_radius" begin
+            # SphereShape
+            qs = shape_query(sph, 2.5, 0.0, 0.0, 3)
+            @test qs.signed_dist ≈ 1.0
+            @test qs.normal ≈ SVector(1.0, 0.0, 0.0)
+            @test qs.closest ≈ SVector(1.5, 0.0, 0.0)
+            @test bounding_radius(sph) ≈ 1.5
+
+            # BoxShape (outside, inside, corner)
+            qb_in = shape_query(box, 0.7, 0.1, 0.2, 3)
+            @test qb_in.signed_dist ≈ -0.3
+            @test qb_in.normal ≈ SVector(1.0, 0.0, 0.0)
+            @test qb_in.closest ≈ SVector(1.0, 0.1, 0.2)
+            qb_out = shape_query(box, 2.0, 3.0, 0.0, 3)
+            @test qb_out.signed_dist ≈ hypot(1.0, 1.0)
+            @test qb_out.closest ≈ SVector(1.0, 2.0, 0.0)
+            @test qb_out.normal ≈ SVector(1.0, 1.0, 0.0) / sqrt(2.0)
+
+            # EllipsoidShape exact Newton-bisection closest point
+            ell_t = EllipsoidShape(2.0, 1.0, 0.5)
+            for pt in (
+                    (2.5, 0.4, 0.2),
+                    (-1.2, 0.8, -0.4),
+                    (0.5, 0.2, 0.1),
+                    (0.0, 0.0, 0.0),
+                    (0.4, 0.3, 0.0),  # degenerate shortest-axis interior plane z == 0
+                )
+                qe = shape_query(ell_t, pt..., 3)
+                q = qe.closest
+                @test (q[1] / 2.0)^2 + (q[2] / 1.0)^2 + (q[3] / 0.5)^2 ≈ 1.0 atol = 1.0e-11
+                @test abs(qe.signed_dist) ≈ norm(SVector(pt...) - q) atol = 1.0e-11
+                if pt != (0.0, 0.0, 0.0)
+                    g = SVector(q[1] / 4.0, q[2], q[3] / 0.25)
+                    ghat = g / norm(g)
+                    @test qe.normal ≈ ghat atol = 1.0e-10
+                end
+            end
+            @test bounding_radius(ell_t, nothing, 3) ≈ 2.0
+            @test bounding_radius(ell_t, nothing, 2) ≈ 2.0
+
+            # CylinderShape (3D + 2D)
+            qc_side = shape_query(cyl, 2.0, 0.0, 0.5, 3)
+            @test qc_side.signed_dist ≈ 1.0
+            @test qc_side.normal ≈ SVector(1.0, 0.0, 0.0)
+            @test qc_side.closest ≈ SVector(1.0, 0.0, 0.5)
+            qc_cap = shape_query(cyl, 0.5, 0.0, 2.5, 3)
+            @test qc_cap.signed_dist ≈ 0.5
+            @test qc_cap.normal ≈ SVector(0.0, 0.0, 1.0)
+            @test qc_cap.closest ≈ SVector(0.5, 0.0, 2.0)
+            cyl_short = CylinderShape((0.0, 0.0, 0.0), 1.0, 0.2; axis = :z)
+            qc_2d = shape_query(cyl_short, 0.4, 0.0, 0.0, 2)
+            @test qc_2d.signed_dist ≈ -0.6
+            @test qc_2d.normal ≈ SVector(1.0, 0.0, 0.0)
+
+            # CSG exposed-boundary march guard (overlapping union + subtracted cavity)
+            lobe1 = SphereShape((0.0, -0.5, 0.0), 0.7)
+            lobe2 = EllipsoidShape((0.0, 0.5, 0.0), (0.85, 0.55, 0.7))
+            cavity = CylinderShape((0.55, 0.0, 0.0), 0.35, 2.0; axis = :z)
+            csg = DifferenceShape(UnionShape(lobe1, lobe2), cavity)
+            q_csg = shape_query(csg, 0.0, 0.0, 0.0, 2)
+            @test q_csg.signed_dist < 0.0
+            @test signed_distance(
+                csg, q_csg.closest[1] + 1.0e-4 * q_csg.normal[1],
+                q_csg.closest[2] + 1.0e-4 * q_csg.normal[2], 0.0, 2
+            ) > 0.0
+
+            # 0 B allocation checks for shape_query on isbits shapes
+            for sh in (box, sph, shell, cyl, ell_t, par_cap, csg)
+                _ = shape_query(sh, 1.5, 0.2, -0.3, 3)
+                @test (@allocated shape_query(sh, 1.5, 0.2, -0.3, 3)) == 0
+                @test (@allocated shape_query(sh, 0.3, 0.2, 0.0, 2)) == 0
+            end
+        end
+
+        @testset "TriangleMeshShape (.obj, ASCII/binary .stl, BVH 3D & 2D slice)" begin
+            mktempdir() do tmpdir
+                # 1. Unit cube OBJ with quad faces + inward winding to test fan triangulation & auto-flip
+                obj_path = joinpath(tmpdir, "cube.obj")
+                open(obj_path, "w") do io
+                    for (x, y, z) in (
+                            (-0.5, -0.5, -0.5), (0.5, -0.5, -0.5),
+                            (0.5, 0.5, -0.5), (-0.5, 0.5, -0.5),
+                            (-0.5, -0.5, 0.5), (0.5, -0.5, 0.5),
+                            (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5),
+                        )
+                        println(io, "v $x $y $z")
+                    end
+                    # Reverse bottom/top winding intentionally so total signed volume < 0
+                    println(io, "f 1 2 3 4")
+                    println(io, "f 5 8 7 6")
+                    println(io, "f 1 5 6 2")
+                    println(io, "f 2 6 7 3")
+                    println(io, "f 3 7 8 4")
+                    println(io, "f 4 8 5 1")
+                end
+                mesh_obj = @test_logs (:warn, r"inward winding") load_triangle_mesh(
+                    obj_path; scale = 2.0, center = (1.0, 0.0, 0.0), rot_deg = (0.0, 0.0, 0.0),
+                )
+                @test length(mesh_obj.vertices) == 8
+                @test length(mesh_obj.triangles) == 12
+                @test contains_point(mesh_obj, 1.0, 0.0, 0.0, 3)
+                @test !contains_point(mesh_obj, 2.5, 0.0, 0.0, 3)
+                qm_out = shape_query(mesh_obj, 3.0, 0.0, 0.0, 3)
+                @test qm_out.signed_dist ≈ 1.0 atol = 1.0e-12
+                @test qm_out.normal ≈ SVector(1.0, 0.0, 0.0) atol = 1.0e-12
+                @test qm_out.closest ≈ SVector(2.0, 0.0, 0.0) atol = 1.0e-12
+                qm_in = shape_query(mesh_obj, 1.7, 0.1, -0.1, 3)
+                @test qm_in.signed_dist ≈ -0.3 atol = 1.0e-12
+                @test qm_in.normal ≈ SVector(1.0, 0.0, 0.0) atol = 1.0e-12
+                # 2D slice at z = 0 is [-0, 2] x [-1, 1]
+                qm_2d = shape_query(mesh_obj, 1.7, 0.2, 0.0, 2)
+                @test qm_2d.signed_dist ≈ -0.3 atol = 1.0e-12
+                @test qm_2d.normal ≈ SVector(1.0, 0.0, 0.0) atol = 1.0e-12
+                @test !contains_point(mesh_obj, -0.5, 0.0, 0.0, 2)
+                @test contains_point(mesh_obj, 1.0, 0.5, 0.0, 2)
+
+                # Zero heap allocations on mesh 3D & 2D queries
+                _ = shape_query(mesh_obj, 3.0, 0.0, 0.0, 3)
+                @test (@allocated shape_query(mesh_obj, 3.0, 0.0, 0.0, 3)) == 0
+                @test (@allocated shape_query(mesh_obj, 1.7, 0.2, 0.0, 2)) == 0
+                @test (@allocated signed_distance(mesh_obj, 3.0, 0.0, 0.0, 3)) == 0
+                @test (@allocated contains_point(mesh_obj, 1.0, 0.0, 0.0, 3)) == 0
+
+                # 2. Binary STL starting with "solid " header + rotation
+                bin_stl = joinpath(tmpdir, "cube_bin.stl")
+                open(bin_stl, "w") do io
+                    hdr = zeros(UInt8, 80)
+                    prefix = codeunits("solid binary_cube")
+                    hdr[1:length(prefix)] .= prefix
+                    write(io, hdr)
+                    write(io, htol(UInt32(length(mesh_obj.triangles))))
+                    for tri in mesh_obj.triangles
+                        for _ in 1:3
+                            write(io, htol(Float32(0.0)))
+                        end
+                        for vi in tri
+                            v = (mesh_obj.vertices[vi] - SVector(1.0, 0.0, 0.0)) * 0.5
+                            write(io, htol(Float32(v[1])), htol(Float32(v[2])), htol(Float32(v[3])))
+                        end
+                        write(io, htol(UInt16(0)))
+                    end
+                end
+                mesh_bin = load_triangle_mesh(bin_stl; rot_deg = (0.0, 0.0, 45.0))
+                @test length(mesh_bin.vertices) == 8
+                @test length(mesh_bin.triangles) == 12
+                @test contains_point(mesh_bin, 0.65, 0.0, 0.0, 3)
+                @test !contains_point(mesh_bin, 0.6, 0.6, 0.0, 3)
+
+                # 3. ASCII STL
+                ascii_stl = joinpath(tmpdir, "cube_ascii.stl")
+                open(ascii_stl, "w") do io
+                    println(io, "solid cube")
+                    for tri in mesh_obj.triangles
+                        println(io, "  facet normal 0 0 0")
+                        println(io, "    outer loop")
+                        for vi in tri
+                            v = mesh_obj.vertices[vi]
+                            println(io, "      vertex $(v[1]) $(v[2]) $(v[3])")
+                        end
+                        println(io, "    endloop")
+                        println(io, "  endfacet")
+                    end
+                    println(io, "endsolid cube")
+                end
+                mesh_asc = load_triangle_mesh(ascii_stl)
+                @test length(mesh_asc.vertices) == 8
+                @test length(mesh_asc.triangles) == 12
+                @test signed_distance(mesh_asc, 3.0, 0.0, 0.0, 3) ≈ 1.0 atol = 1.0e-12
+            end
+        end
     end
 
     @testset "AbstractCallback" begin
@@ -637,6 +808,12 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
             )
             mark_refined_cells!([cs0, cs1], g; mark_neighbours = true)
 
+            _host_imf(mf) = AMReX.is_host_accessible(mf) ? mf : begin
+                    h = AMReX.pinned_imultifab(mf)
+                    AMReX.copy_mf_to_host!(h, mf; nghost = -1, sync = true)
+                    h
+                end
+
             # body_shape with non-origin center in fake_2d mode (without passing body_center)
             cs_sh = AMReX.allocate_cell_imf(g, 0, 1, 1; init_val = 0)
             sh_body = SphereShape((1.0, 1.0, 5.0), 1.0)
@@ -645,7 +822,7 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
                 is_fake_2d = true, use_body = true, body_shape = sh_body, mark_edges_and_new = true,
             )
             n_body_sh = 0
-            AMReX.each_fab(cs_sh) do _, vbx, arr
+            AMReX.each_fab(_host_imf(cs_sh)) do _, vbx, arr
                 rx, ry, rz = AMReX.bounds(vbx)
                 for k in rz, j in ry, i in rx
                     Bit.is_body(arr[i, j, k, 1]) && (n_body_sh += 1)
@@ -654,7 +831,7 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
             @test n_body_sh > 0
 
             n_ref = 0
-            AMReX.each_fab(cs0) do _, vbx, arr
+            AMReX.each_fab(_host_imf(cs0)) do _, vbx, arr
                 rx, ry, rz = AMReX.bounds(vbx)
                 for k in rz, j in ry, i in rx
                     Bit.is_refined(arr[i, j, k, 1]) && (n_ref += 1)
@@ -666,7 +843,7 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
             update_node_status!(ns0, AMReX.geometry(g, 0), (true, false, true); is_fake_2d = true)
             @test (@allocated update_node_status!(ns0, AMReX.geometry(g, 0), (true, false, true); is_fake_2d = true)) <= 64
             n_owned = 0
-            AMReX.each_fab(ns0) do _, vbx, arr
+            AMReX.each_fab(_host_imf(ns0)) do _, vbx, arr
                 rx, ry, rz = AMReX.bounds(vbx)
                 for k in rz, j in ry, i in rx
                     Bit.is_owner(arr[i, j, k, 1]) && (n_owned += 1)
@@ -683,11 +860,13 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
             end
             cs_tup = [cs0, cs1]
             mark_region_bits!(cs_tup, g, tup_shapes; buffer_width = 0.5, ndim = 2)
-            @test (@allocated mark_region_bits!(cs_tup, g, tup_shapes; buffer_width = 0.5, ndim = 2)) == 0
             mark_region_bits!(cs_vec, g, vec_shapes; buffer_width = 0.5, ndim = 2)
             act_tup, buf_tup, region_match = 0, 0, true
-            AMReX.each_fab(cs0) do mfi, vbx, a1
-                a2 = AMReX.iarray4(cs_vec[1], mfi)
+            cs0_h = _host_imf(cs0)
+            cs_vec1_h = _host_imf(cs_vec[1])
+            @test (@allocated mark_region_bits!(cs0_h, AMReX.geometry(g, 0), tup_shapes; buffer_width = 0.5, ndim = 2)) == 0
+            AMReX.each_fab(cs0_h) do mfi, vbx, a1
+                a2 = AMReX.iarray4(cs_vec1_h, mfi)
                 rx, ry, rz = AMReX.bounds(vbx)
                 for k in rz, j in ry, i in rx
                     Bit.is_pic_active(a1[i, j, k, 1]) && (act_tup += 1)
@@ -703,10 +882,11 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
             cs_dst = AMReX.allocate_cell_imf(g, 0, 1, 1)
             update_cell_status!(cs_dst, AMReX.geometry(g, 0), (true, false, true); is_fake_2d = true, mark_edges_and_new = true)
             sync_region_bits!(cs_dst, cs0, AMReX.geometry(g, 0))
-            @test (@allocated sync_region_bits!(cs_dst, cs0, AMReX.geometry(g, 0))) == 0
             sync_ok = true
-            AMReX.each_fab(cs_dst) do mfi, vbx, ad
-                as = AMReX.iarray4(cs0, mfi)
+            cs_dst_h = _host_imf(cs_dst)
+            @test (@allocated sync_region_bits!(cs_dst_h, cs0_h, AMReX.geometry(g, 0))) == 0
+            AMReX.each_fab(cs_dst_h) do mfi, vbx, ad
+                as = AMReX.iarray4(cs0_h, mfi)
                 rx, ry, rz = AMReX.bounds(vbx)
                 for k in rz, j in ry, i in rx
                     (Bit.is_owner(ad[i, j, k, 1]) && Bit.is_new(ad[i, j, k, 1])) || (sync_ok = false)
