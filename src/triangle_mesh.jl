@@ -892,36 +892,22 @@ end
     return dx * dx + dy * dy + dz * dz
 end
 
-@inline function _mesh_query_3d(
-        m::TriangleMeshShape{FT}, pt::SVector{3, FT},
-    )::ShapeQuery{FT} where {FT <: AbstractFloat}
-    nodes = m.bvh_nodes
-    isempty(nodes) && return ShapeQuery{FT}(
-        one(FT), zero(SVector{3, FT}), zero(SVector{3, FT}),
-    )
-
-    best_d2 = FT(Inf)
-    best_q = zero(SVector{3, FT})
-    best_tri = Int32(1)
-    best_feat = _FEAT_FACE
-
-    stack = MVector{128, Int32}(undef)
-    sp = 0
-    @inbounds if _point_aabb_dist2(pt, nodes[1].lo, nodes[1].hi) < best_d2
-        sp += 1
-        stack[sp] = Int32(1)
-    end
-
-    tris = m.triangles
-    verts = m.vertices
-    tri_idx = m.bvh_tri_indices
-
-    @inbounds while sp > 0
-        n_idx = stack[sp]
-        sp -= 1
+function _bvh_search(
+        nodes::AbstractVector{BVHNode{FT}},
+        tris::AbstractVector{SVector{3, Int32}},
+        verts::AbstractVector{SVector{3, FT}},
+        tri_idx::AbstractVector{Int32},
+        pt::SVector{3, FT},
+        n_idx::Int32,
+        best_d2::FT,
+        best_q::SVector{3, FT},
+        best_tri::Int32,
+        best_feat::Int32,
+    ) where {FT <: AbstractFloat}
+    @inbounds begin
         node = nodes[n_idx]
-        _point_aabb_dist2(pt, node.lo, node.hi) >= best_d2 && continue
-
+        _point_aabb_dist2(pt, node.lo, node.hi) >= best_d2 &&
+            return (best_d2, best_q, best_tri, best_feat)
         if node.count > Int32(0)
             start = Int(node.left)
             stop = start + Int(node.count) - 1
@@ -938,33 +924,65 @@ end
                     best_feat = feat
                 end
             end
+            return (best_d2, best_q, best_tri, best_feat)
+        end
+        left_idx = node.left
+        right_idx = -node.count
+        d2_l = _point_aabb_dist2(pt, nodes[left_idx].lo, nodes[left_idx].hi)
+        d2_r = _point_aabb_dist2(pt, nodes[right_idx].lo, nodes[right_idx].hi)
+        # Visit closer child first so tighter bound prunes farther child.
+        if d2_l < d2_r
+            if d2_l < best_d2
+                best_d2, best_q, best_tri, best_feat = _bvh_search(
+                    nodes, tris, verts, tri_idx, pt, left_idx,
+                    best_d2, best_q, best_tri, best_feat,
+                )
+            end
+            if d2_r < best_d2
+                best_d2, best_q, best_tri, best_feat = _bvh_search(
+                    nodes, tris, verts, tri_idx, pt, right_idx,
+                    best_d2, best_q, best_tri, best_feat,
+                )
+            end
         else
-            left_idx = node.left
-            right_idx = -node.count
-            d2_l = _point_aabb_dist2(pt, nodes[left_idx].lo, nodes[left_idx].hi)
-            d2_r = _point_aabb_dist2(pt, nodes[right_idx].lo, nodes[right_idx].hi)
-            # Push farther child first so closer child is popped first.
-            if d2_l < d2_r
-                if d2_r < best_d2 && sp < 128
-                    sp += 1
-                    stack[sp] = right_idx
-                end
-                if d2_l < best_d2 && sp < 128
-                    sp += 1
-                    stack[sp] = left_idx
-                end
-            else
-                if d2_l < best_d2 && sp < 128
-                    sp += 1
-                    stack[sp] = left_idx
-                end
-                if d2_r < best_d2 && sp < 128
-                    sp += 1
-                    stack[sp] = right_idx
-                end
+            if d2_r < best_d2
+                best_d2, best_q, best_tri, best_feat = _bvh_search(
+                    nodes, tris, verts, tri_idx, pt, right_idx,
+                    best_d2, best_q, best_tri, best_feat,
+                )
+            end
+            if d2_l < best_d2
+                best_d2, best_q, best_tri, best_feat = _bvh_search(
+                    nodes, tris, verts, tri_idx, pt, left_idx,
+                    best_d2, best_q, best_tri, best_feat,
+                )
             end
         end
+        return (best_d2, best_q, best_tri, best_feat)
     end
+end
+
+@inline function _mesh_query_3d(
+        m::TriangleMeshShape{FT}, pt::SVector{3, FT},
+    )::ShapeQuery{FT} where {FT <: AbstractFloat}
+    nodes = m.bvh_nodes
+    isempty(nodes) && return ShapeQuery{FT}(
+        one(FT), zero(SVector{3, FT}), zero(SVector{3, FT}),
+    )
+
+    best_d2, best_q, best_tri, best_feat = _bvh_search(
+        nodes,
+        m.triangles,
+        m.vertices,
+        m.bvh_tri_indices,
+        pt,
+        Int32(1),
+        FT(Inf),
+        zero(SVector{3, FT}),
+        Int32(1),
+        _FEAT_FACE,
+    )
+    tris = m.triangles
 
     @inbounds begin
         tri = tris[best_tri]

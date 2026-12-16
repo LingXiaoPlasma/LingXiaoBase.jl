@@ -401,6 +401,8 @@ const _GLL_CACHE_F64 = (
     _build_gll_basis(Val(4), Float64),
     _build_gll_basis(Val(5), Float64),
     _build_gll_basis(Val(6), Float64),
+    _build_gll_basis(Val(7), Float64),
+    _build_gll_basis(Val(8), Float64),
 )
 
 const _GLL_CACHE_F32 = (
@@ -410,6 +412,8 @@ const _GLL_CACHE_F32 = (
     _build_gll_basis(Val(4), Float32),
     _build_gll_basis(Val(5), Float32),
     _build_gll_basis(Val(6), Float32),
+    _build_gll_basis(Val(7), Float32),
+    _build_gll_basis(Val(8), Float32),
 )
 
 const _GLL_MORTAR_CACHE_F64 = (
@@ -419,6 +423,8 @@ const _GLL_MORTAR_CACHE_F64 = (
     _build_gll_mortar(Val(4), Float64),
     _build_gll_mortar(Val(5), Float64),
     _build_gll_mortar(Val(6), Float64),
+    _build_gll_mortar(Val(7), Float64),
+    _build_gll_mortar(Val(8), Float64),
 )
 
 const _GLL_MORTAR_CACHE_F32 = (
@@ -428,6 +434,8 @@ const _GLL_MORTAR_CACHE_F32 = (
     _build_gll_mortar(Val(4), Float32),
     _build_gll_mortar(Val(5), Float32),
     _build_gll_mortar(Val(6), Float32),
+    _build_gll_mortar(Val(7), Float32),
+    _build_gll_mortar(Val(8), Float32),
 )
 
 """
@@ -435,14 +443,14 @@ const _GLL_MORTAR_CACHE_F32 = (
     gll_basis(P::Integer, ::Type{FT}=Float64) where {FT<:AbstractFloat}
 
 Return a `P`-node (`P >= 1`, polynomial degree `P - 1`) `GLLBasis{P, FT}` in floating-point
-type `FT`. For `P ∈ 1:6` and `FT ∈ (Float64, Float32)`, returns the cached `isbits` basis
+type `FT`. For `P ∈ 1:8` and `FT ∈ (Float64, Float32)`, returns the cached `isbits` basis
 with zero heap allocation.
 """
 @inline function gll_basis(::Val{P}, ::Type{FT} = Float64) where {P, FT <: AbstractFloat}
     P >= 1 || throw(ArgumentError("GLLBasis requires P >= 1 nodes, got P = $P"))
-    if FT === Float64 && 1 <= P <= 6
+    if FT === Float64 && 1 <= P <= 8
         return @inbounds _GLL_CACHE_F64[P]
-    elseif FT === Float32 && 1 <= P <= 6
+    elseif FT === Float32 && 1 <= P <= 8
         return @inbounds _GLL_CACHE_F32[P]
     end
     return _build_gll_basis(Val(P), FT)
@@ -486,14 +494,14 @@ Return the four-node (`P = 4`, degree `3`) GLL basis in type `FT`.
     gll_mortar(basis::GLLBasis{P, FT}) where {P, FT<:AbstractFloat}
 
 Return the 2:1 AMR mortar prolongation/restriction operators (`GLLMortar{P, FT}`) for a
-`P`-node GLL basis in floating-point type `FT`. For `P ∈ 1:6` and `FT ∈ (Float64, Float32)`,
+`P`-node GLL basis in floating-point type `FT`. For `P ∈ 1:8` and `FT ∈ (Float64, Float32)`,
 returns the cached `isbits` mortar with zero heap allocation.
 """
 @inline function gll_mortar(::Val{P}, ::Type{FT} = Float64) where {P, FT <: AbstractFloat}
     P >= 1 || throw(ArgumentError("GLLMortar requires P >= 1 nodes, got P = $P"))
-    if FT === Float64 && 1 <= P <= 6
+    if FT === Float64 && 1 <= P <= 8
         return @inbounds _GLL_MORTAR_CACHE_F64[P]
-    elseif FT === Float32 && 1 <= P <= 6
+    elseif FT === Float32 && 1 <= P <= 8
         return @inbounds _GLL_MORTAR_CACHE_F32[P]
     end
     return _build_gll_mortar(Val(P), FT)
