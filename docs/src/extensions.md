@@ -1,0 +1,69 @@
+# Optional Extensions
+
+`LingXiaoBase.jl` places heavy parallel, GPU, AMR, and unit libraries in `[weakdeps]` so core precompilation stays fast and dependency-light. Package extensions in `ext/` activate automatically when the corresponding trigger package is loaded.
+
+| Extension | Trigger Package | Capabilities Provided |
+|---|---|---|
+| `LingXiaoBaseAMReXExt` | `AMReX` | `AbstractAMReXGrid` method forwarding, [`cell_volume`](@ref), [`inv_cell_volume`](@ref), [`total_spatial_cells`](@ref), [`register_refine_shape!`](@ref), [`update_cell_status!`](@ref), [`update_node_status!`](@ref), [`mark_refined_cells!`](@ref), [`mark_region_bits!`](@ref), [`sync_region_bits!`](@ref) |
+| `LingXiaoBaseCUDAExt` | `CUDA` | [`cuda_backend`](@ref), [`bind_local_gpu!`](@ref), CUDA [`device_workspace`](@ref), page-locked [`pinned_buffer`](@ref), asynchronous [`stage_to_host!`](@ref) / [`sync_backend`](@ref), [`device_kind`](@ref) |
+| `LingXiaoBaseKAExt` | `KernelAbstractions` | Backend-generic [`device_workspace`](@ref), [`allocate_backend`](@ref), [`sync_backend`](@ref), [`device_kind`](@ref) |
+| `LingXiaoBaseMPIExt` | `MPI` | `MPI.Comm` methods for [`local_comm_rank`](@ref), [`local_comm_size`](@ref), [`comm_split`](@ref), [`mpi_has_cuda`](@ref), [`global_reduce`](@ref), [`global_reduce!`](@ref), [`mpi_waitall!`](@ref), [`mpi_p2p_exchange!`](@ref) |
+| `LingXiaoBaseUnitfulExt` | `Unitful` | `Unitful.Quantity` support in [`to_code`](@ref), [`to_physical`](@ref), [`MhdUnits`](@ref), [`PlanetaryMhdUnits`](@ref), [`PhysicalUnits`](@ref), and [`PlanetaryUnits`](@ref) |
+
+## `AMReX` Extension (`LingXiaoBaseAMReXExt`)
+
+Loading `AMReX` enables cell/node `Bit` mask management and geometry/allocation forwarding for any `AbstractAMReXGrid` subtype:
+
+```julia
+using AMReX
+using LingXiaoBase
+
+# Inside an initialized AMReX session with an AbstractAMReXGrid `g`:
+v = cell_volume(g, 0)
+mark_region_bits!(cell_status, geom, (SphereShape(1.0),); buffer_width = 0.25)
+sync_region_bits!(dst_status, src_status, geom)
+```
+
+## `CUDA` & `KernelAbstractions` Extensions
+
+Loading `KernelAbstractions` or `CUDA` extends workspace allocation and host staging without changing solver call sites:
+
+```julia
+using CUDA
+using LingXiaoBase
+
+dev_id = bind_local_gpu!()
+be = cuda_backend()
+ws = device_workspace(be, Float32, 64, 64)
+host_buf = pinned_buffer(be, Float32, 64, 64)
+stage_to_host!(host_buf, ws)
+```
+
+## `MPI` Extension (`LingXiaoBaseMPIExt`)
+
+Loading `MPI` enables real `MPI.Comm` collectives and GPU-aware point-to-point exchanges using the same API as `SimulatedMPIComm`:
+
+```julia
+using MPI
+using LingXiaoBase
+
+MPI.Init()
+comm = MPI.COMM_WORLD
+sum_val = global_reduce(1.0, +, comm)
+```
+
+## `Unitful` Extension (`LingXiaoBaseUnitfulExt`)
+
+Loading `Unitful` enables dimensional `Unitful.Quantity` construction and round-trip conversions:
+
+```jldoctest unitful_ext
+julia> using LingXiaoBase, Unitful
+
+julia> pic = PlanetaryUnits(6371.0u"km"; c = 1.0e4u"km/s");
+
+julia> x_code = to_code(pic, :length, 12742.0u"km")
+2.0
+
+julia> to_physical(pic, :length, x_code, u"km")
+12742.0 km
+```
