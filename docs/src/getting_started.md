@@ -28,7 +28,9 @@ using Pkg
 Pkg.develop(path = "/path/to/LingXiaoBase.jl")
 ```
 
-## Implementing a Solver on `LingXiaoBase`
+## Quick Start
+
+### 1. Implementing a Solver on `LingXiaoBase`
 
 Downstream packages subtype `AbstractPlasmaProblem`, `AbstractPlasmaGrid{ND}`, `AbstractPlasmaSimulation`, and `AbstractTimedObject`, and extend `CommonSolve` verbs:
 
@@ -71,6 +73,73 @@ julia> step!(sim);
 
 julia> (simulation_step(sim), simulation_time(sim), ndim_spatial(grid(sim)))
 (1, 0.25, 1)
+```
+
+### 2. Geometry SDFs, Plasma Units & `Bit` Status Masks
+
+```jldoctest getting_started_geom_units_bit
+julia> using LingXiaoBase
+
+julia> outer = BoxShape((-2.0, -2.0, -2.0), (2.0, 2.0, 2.0));
+
+julia> inner = SphereShape((0.0, 0.0, 0.0), 1.0);
+
+julia> cavity = DifferenceShape(outer, inner);
+
+julia> (contains_point(cavity, 1.5, 0.0, 0.0), contains_point(cavity, 0.0, 0.0, 0.0))
+(true, false)
+
+julia> mhd = PlanetaryMhdUnits(; R_planet = 6.371e6, n_ref = 5.0e6, U_ref = 4.0e5);
+
+julia> hyb = HybridUnits(; B0 = 2 * mhd.B0, n0 = mhd.n0);
+
+julia> convert_units(1.0, mhd, hyb, :velocity) ≈ 0.5
+true
+
+julia> status = Bit.set_owner(Bit.set_pic_active(Int32(0)));
+
+julia> (Bit.is_true_leaf(status), Bit.is_pic_active(status))
+(true, true)
+```
+
+### 3. Nodal GLL Basis & In-Process Multi-Rank Testing
+
+```jldoctest getting_started_gll_mpi
+julia> using LingXiaoBase
+
+julia> basis = gll_basis(Val(4), Float64);
+
+julia> mortar = gll_mortar(basis);
+
+julia> weights_2d = spatial_node_weights(basis, Val(2); normalize = true);
+
+julia> sum(weights_2d) ≈ 1.0
+true
+
+julia> comms = make_simulated_comms(4);
+
+julia> rank_sums = run_simulated_ranks(comms) do comm
+           global_reduce(comm_rank(comm) + 1, +, comm)
+       end
+4-element Vector{Int64}:
+ 10
+ 10
+ 10
+ 10
+```
+
+## Testing
+
+Run the full unit, `Aqua.jl` hygiene, zero-allocation, and extension test suite:
+
+```bash
+julia --project=LingXiaoBase.jl -e 'using Pkg; Pkg.test()'
+```
+
+To run the multi-rank `MPI` extension test (requires `MPI.jl` and `mpiexec`):
+
+```bash
+mpiexec -n 2 julia --project=LingXiaoBase.jl LingXiaoBase.jl/test/test_mpi.jl
 ```
 
 ## Performance Invariants
