@@ -74,22 +74,88 @@ function HybridUnits(;
     )
 end
 
+"""
+    to_normalized_velocity(u_si, units::HybridUnits)
+
+Convert an SI velocity `u_si` (m/s) to Alfvén-normalized code units (`u_si / units.vA`).
+"""
 @inline to_normalized_velocity(u_si, units::HybridUnits) = u_si / units.vA
+
+"""
+    to_si_velocity(u_norm, units::HybridUnits)
+
+Convert a normalized velocity `u_norm` from `HybridUnits` back to SI (m/s).
+"""
 @inline to_si_velocity(u_norm, units::HybridUnits) = u_norm * units.vA
 
+"""
+    to_normalized_length(x_si, units::HybridUnits)
+
+Convert an SI length `x_si` (m) to ion-inertial-length code units (`x_si / units.di`).
+"""
 @inline to_normalized_length(x_si, units::HybridUnits) = x_si / units.di
+
+"""
+    to_si_length(x_norm, units::HybridUnits)
+
+Convert a normalized length `x_norm` from `HybridUnits` back to SI (m).
+"""
 @inline to_si_length(x_norm, units::HybridUnits) = x_norm * units.di
 
+"""
+    to_normalized_time(t_si, units::HybridUnits)
+
+Convert an SI time `t_si` (s) to inverse ion-gyrofrequency code units (`t_si * units.Omega_ci`).
+"""
 @inline to_normalized_time(t_si, units::HybridUnits) = t_si * units.Omega_ci
+
+"""
+    to_si_time(t_norm, units::HybridUnits)
+
+Convert a normalized time `t_norm` from `HybridUnits` back to SI (s).
+"""
 @inline to_si_time(t_norm, units::HybridUnits) = t_norm / units.Omega_ci
 
+"""
+    to_normalized_B(B_si, units::HybridUnits)
+
+Convert an SI magnetic field `B_si` (T) to `HybridUnits` code units (`B_si / units.B0`).
+"""
 @inline to_normalized_B(B_si, units::HybridUnits) = B_si / units.B0
+
+"""
+    to_si_B(B_norm, units::HybridUnits)
+
+Convert a normalized magnetic field `B_norm` from `HybridUnits` back to SI (T).
+"""
 @inline to_si_B(B_norm, units::HybridUnits) = B_norm * units.B0
 
+"""
+    to_normalized_E(E_si, units::HybridUnits)
+
+Convert an SI electric field `E_si` (V/m) to `HybridUnits` code units (`E_si / units.E0`).
+"""
 @inline to_normalized_E(E_si, units::HybridUnits) = E_si / units.E0
+
+"""
+    to_si_E(E_norm, units::HybridUnits)
+
+Convert a normalized electric field `E_norm` from `HybridUnits` back to SI (V/m).
+"""
 @inline to_si_E(E_norm, units::HybridUnits) = E_norm * units.E0
 
+"""
+    to_normalized_density(n_si, units::HybridUnits)
+
+Convert an SI number density `n_si` (m^-3) to `HybridUnits` code units (`n_si / units.n0`).
+"""
 @inline to_normalized_density(n_si, units::HybridUnits) = n_si / units.n0
+
+"""
+    to_si_density(n_norm, units::HybridUnits)
+
+Convert a normalized number density `n_norm` from `HybridUnits` back to SI (m^-3).
+"""
 @inline to_si_density(n_norm, units::HybridUnits) = n_norm * units.n0
 
 # ------------------------------------------------------------------------------
@@ -239,7 +305,6 @@ end
 
 """
     PhysicalUnits(; L, c=nothing, scaling=1.0)
-    PICUnits
 
 FLEKS normalized CGS-Gaussian unit system (`c = 1` and proton `q/m = 1` in code units).
 Requires `Unitful` quantities for dimensional inputs (`L`, and `c` when provided).
@@ -258,6 +323,11 @@ struct PhysicalUnits <: AbstractPlasmaUnits
     scaling::Float64
 end
 
+"""
+    PICUnits
+
+Alias for [`PhysicalUnits`](@ref), retained for PIC solver compatibility.
+"""
 const PICUnits = PhysicalUnits
 
 function _strip_si_strict(x, kind::Symbol)::Float64
@@ -294,6 +364,11 @@ Convenience [`PhysicalUnits`](@ref) whose code length unit is `R_planet`.
 PlanetaryUnits(R_planet; c = nothing, scaling::Real = 1.0) =
     PhysicalUnits(; L = R_planet, c = c, scaling = scaling)
 
+"""
+    code_speed_of_light(u::AbstractPlasmaUnits)
+
+Return the dimensionless speed of light in the code units of `u`.
+"""
 code_speed_of_light(::AbstractPlasmaUnits) = 1.0
 code_speed_of_light(u::MhdUnits) = u.c_no
 code_speed_of_light(u::HybridUnits{T}) where {T} = T(_C_SI / Float64(u.vA))
@@ -302,6 +377,12 @@ code_speed_of_light(u::HybridUnits{T}) where {T} = T(_C_SI / Float64(u.vA))
 # Quantity kinds & conversion scales
 # ------------------------------------------------------------------------------
 
+"""
+    QUANTITY_KINDS
+
+Tuple of canonical physical quantity symbols supported by [`unit_scale`](@ref),
+[`convert_units`](@ref), [`to_code`](@ref), and [`to_physical`](@ref).
+"""
 const QUANTITY_KINDS = (
     :length, :time, :velocity, :number_density, :mass_density, :magnetic_field,
     :electric_field, :pressure, :current_density, :temperature, :energy, :frequency,
@@ -487,6 +568,12 @@ function IonSpecies(;
     return IonSpecies{FT}(String(name), FT(mass), FT(charge), FT(density_fraction))
 end
 
+"""
+    si2no_factors(us::PhysicalUnits)
+
+Return a `NamedTuple` of SI-to-code conversion multipliers (`Si2NoL`, `Si2NoV`,
+`Si2NoRho`, `Si2NoB`, `Si2NoE`, `Si2NoP`, `Si2NoJ`, `Si2NoT`, `Si2NoN`) for `us`.
+"""
 function si2no_factors(us::PhysicalUnits)
     return (
         Si2NoL = _si2no(us, :length), Si2NoV = _si2no(us, :velocity),

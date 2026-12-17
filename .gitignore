@@ -1,6 +1,13 @@
 Manifest.toml
+LocalPreferences.toml
+docs/build/
+docs/Manifest.toml
+docs/node_modules/
+docs/package.json
+docs/package-lock.json
+docs/src/.vitepress/
 *.jl.cov
 *.jl.*.cov
 *.jl.mem
-docs/build/
-LocalPreferences.toml
+lcov.info
+.DS_Store

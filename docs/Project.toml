@@ -1,0 +1,20 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+LingXiaoBase = "3b7e07d8-8b1b-46b8-9a97-da9cf6c28375"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+TimerOutputs = "a759f4b9-e2f1-59dc-863e-4aeb61b1ea8f"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[sources]
+LingXiaoBase = {path = ".."}
+
+[compat]
+Documenter = "1"
+DocumenterVitepress = "0.3"
+LinearAlgebra = "1"
+StaticArrays = "1"
+TimerOutputs = "0.5, 1"
+Unitful = "1"
+julia = "1.11"

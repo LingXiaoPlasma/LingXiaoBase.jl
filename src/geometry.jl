@@ -744,7 +744,7 @@ abstract type AbstractRegionDetector end
 """
     DynamicRegionShape{FT<:AbstractFloat} <: AbstractGeoShape
 
-Mutable union of axis-aligned [`BoxShape{FT}`](@ref) patches representing a time-varying
+Mutable union of axis-aligned [`BoxShape`](@ref) patches representing a time-varying
 spatial region. Its box list can be updated in place with [`set_boxes!`](@ref).
 When empty, `signed_distance` returns `FT(Inf)` everywhere.
 """
