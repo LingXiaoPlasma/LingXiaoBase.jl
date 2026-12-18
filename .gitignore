@@ -5,7 +5,8 @@ docs/Manifest.toml
 docs/node_modules/
 docs/package.json
 docs/package-lock.json
-docs/src/.vitepress/
+docs/src/.vitepress/cache/
+docs/src/.vitepress/dist/
 *.jl.cov
 *.jl.*.cov
 *.jl.mem
