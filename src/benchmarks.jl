@@ -721,7 +721,7 @@ Supported `convention` values:
 - `:fluid_mhd`, `:fluid_twofluid`, `:hybrid_vlasov`: native `(d_i, Omega_ci^-1, v_A, B0, n0)`
 - `:lbm`: lattice Alfvén scaling (`U = B = u_scale`, `P = u_scale^2`, `T = 1 / u_scale`, `L = 1`)
 - `:pic_gaussian`: CGS-Gaussian `c = 1`, `q_i/m_i = 1` (`n = 1/(4π)`, `B = va_over_c`, `E = va_over_c^2`)
-- `:hermite_koshkarov`: electron skin-depth `(d_e, omega_pe^-1, c)` (`L = sqrt(mi_me)`, `T = sqrt(mi_me)/va_over_c`)
+- `:hermite`: electron skin-depth `(d_e, omega_pe^-1, c)` (`L = sqrt(mi_me)`, `T = sqrt(mi_me)/va_over_c`)
 """
 function solver_scales(
         convention::Symbol;
@@ -807,10 +807,10 @@ function solver_scales(
             de_code = 1.0 / sqrt_mu,
             hall_di = 1.0,
         )
-    elseif convention === :hermite_koshkarov
+    elseif convention === :hermite
         omega_ci_pe = vac / sqrt_mu
         return (
-            convention = :hermite_koshkarov,
+            convention = :hermite,
             L = sqrt_mu,
             T = 1.0 / omega_ci_pe,
             U = vac,

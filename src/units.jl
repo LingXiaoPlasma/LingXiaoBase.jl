@@ -159,14 +159,14 @@ Convert a normalized number density `n_norm` from `HybridUnits` back to SI (m^-3
 @inline to_si_density(n_norm, units::HybridUnits) = n_norm * units.n0
 
 # ------------------------------------------------------------------------------
-# HermiteUnits (Koshkarov electron-inertial normalization for Hermite-DG)
+# HermiteUnits (electron-inertial normalization for Hermite-DG)
 # ------------------------------------------------------------------------------
 
 """
     HermiteUnits(; B0=1e-9, n0=5e6, m_e=_ME_SI, m_i=_MP_SI, q_e=_E_SI, c=_C_SI, mu0=_MU0_SI,
                    wpe_wce=nothing, mass_ratio=nothing)
 
-Koshkarov electron-inertial normalization (`d_e = 1`, `ω_pe = 1`, `c = 1`, `m_e = 1`,
+Electron-inertial normalization (`d_e = 1`, `ω_pe = 1`, `c = 1`, `m_e = 1`,
 `Ω = ω_pe / ω_ce = wpe_wce`) for AW-Hermite DG Vlasov-Maxwell solvers (`LingXiaoHermite.jl`).
 When `wpe_wce` is provided, `B0` is derived consistently from `n0` and `wpe_wce`.
 When `mass_ratio` is provided, `m_i = mass_ratio * m_e`.

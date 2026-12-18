@@ -4,8 +4,8 @@ layout: home
 
 hero:
   name: "LingXiaoBase.jl"
-  text: "Zero-Solver Plasma Foundation"
-  tagline: "Shared abstract simulation interfaces, Bit status masks, signed-distance geometry, unit normalization, CPU/GPU/MPI primitives, nodal GLL basis operators, and cross-model benchmarks for the LingXiaoPlasma suite."
+  text: "Plasma Simulation Foundation"
+  tagline: "Shared interfaces and core primitives for the LingXiaoPlasma suite, with no solver dependencies."
   actions:
     - theme: brand
       text: Getting Started
@@ -21,22 +21,22 @@ hero:
       link: /api
 
 features:
-  - title: Zero-Solver Abstract Substrate
-    details: Shared CommonSolve verbs, abstract simulation/grid/coupling supertypes, TimerOutputs mixins, and callback lifecycle hooks with no solver dependencies.
+  - title: Simulation Interfaces
+    details: CommonSolve lifecycle verbs, abstract simulation, grid, and coupling supertypes, TimerOutputs mixins, and callback hooks.
   - title: Geometry, Units & Bitmasks
-    details: Zero-allocation isbits signed-distance shapes (with BVH-accelerated TriangleMeshShape), canonical Int32/UInt32 Bit status masks, and unified plasma unit normalization.
-  - title: Execution, GPU & MPI Primitives
-    details: Allocation-free CPU threading/FMA macros, backend workspace staging, generic MPI collectives, and an in-process SimulatedMPIComm cluster for unit tests.
-  - title: Nodal GLL Basis & Benchmarks
-    details: Cached isbits Gauss-Lobatto-Legendre operators and 2:1 AMR mortars alongside canonical cross-model benchmark specifications and result I/O.
+    details: Allocation-free signed-distance shapes (including BVH-accelerated triangle meshes), canonical Bit status masks, and plasma unit conversions.
+  - title: Execution, GPU & MPI
+    details: Threading and FMA macros, backend workspace staging, generic MPI collectives, and an in-process SimulatedMPIComm harness for testing.
+  - title: GLL Basis & Benchmarks
+    details: Cached Gauss-Lobatto-Legendre operators and 2:1 AMR mortars, plus canonical cross-model benchmark specs and result I/O.
 ---
 ```
 
 # Overview
 
-**LingXiaoBase.jl** is the zero-solver foundation package for the **LingXiaoPlasma** simulation suite. It defines the common abstract type hierarchy, `CommonSolve` verbs, status bitmasks, pure-Julia signed-distance geometry, plasma unit normalization systems, execution/threading macros, backend staging, generic MPI helpers, nodal GLL spectral-element basis operators, and cross-model benchmark specifications shared across fluid, kinetic, LBM, I/O, and coupled solvers.
+**LingXiaoBase.jl** is the solver-independent base package of the **LingXiaoPlasma** suite. Fluid, kinetic, Lattice Boltzmann, I/O, and multi-solver coupling packages build on its common abstractions and utilities without depending on any concrete PDE solver.
 
-Heavy parallel and unit frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, and `Unitful`) live in `[weakdeps]` and load automatically via package extensions only when imported.
+Heavy parallel, GPU, AMR, and dimensional-unit frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, and `Unitful`) live in `[weakdeps]` and load automatically through package extensions only when imported.
 
 ## Quick Example
 

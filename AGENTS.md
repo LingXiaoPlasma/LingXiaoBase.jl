@@ -1,4 +1,4 @@
-See [README.md](./README.md) for the overview of `LingXiaoBase.jl` (zero-solver foundation package and common execution/MPI/backend/GLL substrate for LingXiaoPlasma).
+See [README.md](./README.md) for the overview of `LingXiaoBase.jl` (solver-independent foundation package for LingXiaoPlasma).
 
 # Code, invariants, and commits
 - Format Julia code with [Runic.jl](https://github.com/fredrikekre/Runic.jl) (92-char limit; checked by [`.github/workflows/CI.yml`](./.github/workflows/CI.yml)).
@@ -10,7 +10,7 @@ See [README.md](./README.md) for the overview of `LingXiaoBase.jl` (zero-solver 
 
 # Dependencies and environments
 - Never edit `Manifest.toml` manually. Manage dependencies with `Pkg.add` and `Pkg.rm`; edit [Project.toml](./Project.toml) directly only for `[compat]` (keep `Aqua.test_all` passing with `ambiguities = true`, `piracies = true`, `stale_deps = true`; minimum supported Julia version is `1.11`).
-- Keep `LingXiaoBase` strictly zero-solver: never add solver packages to `[deps]`, and keep optional backend/framework integrations (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, `Unitful`) in `[weakdeps]` + `ext/`.
+- Keep `LingXiaoBase` solver-independent: never add solver packages to `[deps]`, and keep optional backend/framework integrations (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, `Unitful`) in `[weakdeps]` + `ext/`.
 
 # Testing
 - Full test suite (`Aqua.jl`, `CommonSolve` verbs, `Bit` masks, SDF shapes, `Unitful` extension, execution macros, backend services, `SimulatedMPIComm`, `AMReX` extension, and `GLLBasis`/`GLLMortar`): `julia --project=. -e 'using Pkg; Pkg.test()'`

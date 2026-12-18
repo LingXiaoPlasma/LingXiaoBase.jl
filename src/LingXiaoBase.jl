@@ -1,13 +1,14 @@
 """
     LingXiaoBase
 
-Zero-solver foundation package defining shared abstract types, `CommonSolve` verbs,
-`TimerOutputs` helpers, status bitmasks (`Bit`), signed-distance geometry shapes,
-plasma unit normalization systems, callback interfaces, execution/threading/FMA macros
-(`@optional_timeit`, `@_cpu_batch`, `@_fast_bcast!`, `@_fma`), backend staging hooks
-(`LingXiaoBaseKAExt` / `LingXiaoBaseCUDAExt`), generic MPI / `SimulatedMPIComm`
-primitives (`LingXiaoBaseMPIExt`), and pure-Julia nodal GLL spectral-element basis
-operators (`GLLBasis`, `GLLMortar`) across the LingXiaoPlasma suite.
+Solver-independent foundation package for the LingXiaoPlasma simulation suite. Defines
+shared abstract types, `CommonSolve` verbs, `TimerOutputs` helpers, status bitmasks
+(`Bit`), signed-distance geometry shapes, plasma unit normalization systems, callback
+interfaces, execution/threading/FMA macros (`@optional_timeit`, `@_cpu_batch`,
+`@_fast_bcast!`, `@_fma`), backend staging hooks (`LingXiaoBaseKAExt`,
+`LingXiaoBaseCUDAExt`), generic MPI / `SimulatedMPIComm` primitives
+(`LingXiaoBaseMPIExt`), and pure-Julia nodal GLL spectral-element basis operators
+(`GLLBasis`, `GLLMortar`).
 """
 module LingXiaoBase
 

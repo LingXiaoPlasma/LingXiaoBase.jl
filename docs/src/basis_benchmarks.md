@@ -2,7 +2,9 @@
 
 ## Nodal GLL Spectral-Element Basis & 2:1 AMR Mortars
 
-`LingXiaoBase` includes a pure-Julia, zero-allocation nodal Gauss-Lobatto-Legendre (GLL) basis and 2:1 mortar operator library requiring no external polynomial or quadrature dependencies:
+The suite's high-order discontinuous Galerkin solvers (`LingXiaoBoltz.jl`, `LingXiaoBoltzX.jl`, and `LingXiaoHermite.jl`) all use nodal Gauss-Lobatto-Legendre (GLL) tensor-product elements. Placing quadrature nodes at element endpoints gives a diagonal (lumped) mass matrix, eliminates separate volume-to-face interpolation, and lets 2D/3D operators apply 1D matrices along each axis. Sharing cached `isbits` basis and mortar structs in `LingXiaoBase` avoids duplicating polynomial setup across solvers and lets operators pass directly into CPU and GPU kernels with zero heap allocations.
+
+Use [`GLLBasis`](@ref) inside element-local volume/surface kernels (strong and weak derivatives, quadrature, and modal filtering), and use [`GLLMortar`](@ref) whenever an AMR solver (`LingXiaoBoltzX.jl`, `LingXiaoHermite.jl`) exchanges traces and fluxes across 2:1 coarse–fine level interfaces:
 
 - [`GLLBasis`](@ref) (`GLLBasis4` alias for `P = 4`) stores reference nodes `ξ`, quadrature weights `w`, inverse weights `w_inv`, strong differentiation `D`, weak differentiation `D_weak`, antiderivative `M_int`, and highest-degree mode `modal_hi`.
 - [`gll_basis`](@ref), [`gll_basis4`](@ref), [`gll_basis_nodes`](@ref), [`gll_basis_degree`](@ref), and [`gll_nodes_weights`](@ref) construct or look up cached `isbits` bases (`P ∈ 1:8` in `Float64` and `Float32` return cached singletons with `0 B` heap allocations).
@@ -28,12 +30,14 @@ true
 
 ## PDE Model Tiers & Cross-Model Benchmarks
 
-To compare fluid, hybrid-kinetic, full-kinetic, and coupled solvers under shared physics definitions, `LingXiaoBase` defines:
+Validating fluid, hybrid-kinetic, full-kinetic, and coupled solvers against one another—from Ideal MHD up to Vlasov–Maxwell—requires exact agreement on initial conditions, unit scalings, physical model assumptions, and output formats. Putting these definitions in `LingXiaoBase` prevents each solver or benchmark script from drifting into subtly different problem setups.
 
-- **Model Tiers**: [`AbstractModelTier`](@ref) concrete singletons ([`IdealMHDTier`](@ref), [`HallMHDTier`](@ref), [`AnisoMHDTier`](@ref), [`MultiFluid5MTier`](@ref), [`MultiFluid6MTier`](@ref), [`MultiFluid10MTier`](@ref), [`HybridKineticTier`](@ref), [`FullKineticTier`](@ref), [`CoupledTier`](@ref)), [`ModelCapabilities`](@ref), [`model_capabilities`](@ref), [`tier_from_symbol`](@ref), and [`tier_symbol`](@ref).
-- **Benchmark Specs**: [`AbstractBenchmarkSpec`](@ref) descriptors ([`CircularAlfvenSpec`](@ref), [`WhistlerWaveSpec`](@ref), [`IawLandauSpec`](@ref), [`PcaiSpec`](@ref), [`BrioWuShockSpec`](@ref), [`GemReconnectionSpec`](@ref), [`ScaledMagnetosphere2DSpec`](@ref), [`OrszagTang2DSpec`](@ref), [`LandauDamping1DSpec`](@ref), [`TwoStream1DSpec`](@ref), [`LunarWake2DSpec`](@ref)) constructed directly or via [`benchmark_spec`](@ref), and serialized with [`spec_to_dict`](@ref) / [`spec_from_dict`](@ref).
-- **Deterministic Scale & IC Helpers**: [`solver_scales`](@ref), [`thermal_speed_code`](@ref), [`shielded_line_dipole_delta_B`](@ref), [`magnetosphere_sw_taper`](@ref), [`harris_sheet_equilibrium`](@ref), [`orszag_tang_ic`](@ref), and [`lunar_wake_ic`](@ref).
-- **Disk I/O**: [`BenchmarkResult`](@ref), [`write_benchmark_result`](@ref), [`read_benchmark_result`](@ref), and [`import_legacy_magnetosphere_snapshot`](@ref).
+Use each component as follows:
+
+- **Model Tiers** ([`AbstractModelTier`](@ref), [`ModelCapabilities`](@ref), [`model_capabilities`](@ref), [`tier_from_symbol`](@ref), [`tier_symbol`](@ref)): Declare what physics a solver models (`IdealMHDTier`, `HallMHDTier`, `AnisoMHDTier`, `MultiFluid5MTier`, `MultiFluid6MTier`, `MultiFluid10MTier`, `HybridKineticTier`, `FullKineticTier`, `CoupledTier`) so benchmark harnesses know which physical invariants and wave branches apply.
+- **Benchmark Specs** ([`AbstractBenchmarkSpec`](@ref), [`benchmark_spec`](@ref), [`spec_to_dict`](@ref), [`spec_from_dict`](@ref)): Standard descriptors ([`CircularAlfvenSpec`](@ref), [`WhistlerWaveSpec`](@ref), [`IawLandauSpec`](@ref), [`PcaiSpec`](@ref), [`BrioWuShockSpec`](@ref), [`GemReconnectionSpec`](@ref), [`ScaledMagnetosphere2DSpec`](@ref), [`OrszagTang2DSpec`](@ref), [`LandauDamping1DSpec`](@ref), [`TwoStream1DSpec`](@ref), [`LunarWake2DSpec`](@ref)) with `:smoke` profiles for fast CI regression checks and `:physics` profiles for full validation.
+- **Deterministic Scale & IC Helpers** ([`solver_scales`](@ref), [`thermal_speed_code`](@ref), [`shielded_line_dipole_delta_B`](@ref), [`magnetosphere_sw_taper`](@ref), [`harris_sheet_equilibrium`](@ref), [`orszag_tang_ic`](@ref), [`lunar_wake_ic`](@ref)): Convert canonical benchmark parameters into each solver's native code units and generate identical initial fields.
+- **Disk I/O** ([`BenchmarkResult`](@ref), [`write_benchmark_result`](@ref), [`read_benchmark_result`](@ref), [`import_legacy_magnetosphere_snapshot`](@ref)): Write and reload solver-agnostic coordinates, fields, and scalar metrics for cross-model comparison.
 
 ```jldoctest benchmark_demo
 julia> using LingXiaoBase

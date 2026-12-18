@@ -6,7 +6,7 @@
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Zero-solver foundation package and common execution, geometry, unit-normalization, MPI, GPU-staging, and GLL spectral-element substrate for the **LingXiaoPlasma** simulation suite.
+Solver-independent foundation package for the **LingXiaoPlasma** simulation suite.
 
 ## Purpose & Scope
 

@@ -12,7 +12,7 @@
 
 ## `AMReX` Extension (`LingXiaoBaseAMReXExt`)
 
-Loading `AMReX` enables cell/node `Bit` mask management and geometry/allocation forwarding for any `AbstractAMReXGrid` subtype:
+Use when working with block-structured AMR solvers (`LingXiaoFluid.jl`, `LingXiaoPIC.jl`, `LingXiaoBoltzX.jl`, `LingXiaoHermite.jl`, `LingXiaoCoupling.jl`). Pure-Julia fixed-grid solvers (`LingXiaoLBM.jl`, `LingXiaoBoltz.jl`) do not need `AMReX`. Loading `AMReX` enables cell/node `Bit` mask management and geometry/allocation forwarding for any `AbstractAMReXGrid` subtype:
 
 ```julia
 using AMReX
@@ -26,7 +26,7 @@ sync_region_bits!(dst_status, src_status, geom)
 
 ## `CUDA` & `KernelAbstractions` Extensions
 
-Loading `KernelAbstractions` or `CUDA` extends workspace allocation and host staging without changing solver call sites:
+Use when running solvers on GPUs; CPU-only simulations and unit tests work with no GPU dependency because workspace helpers default to host `Array`s. Loading `KernelAbstractions` or `CUDA` extends workspace allocation and host staging without changing solver call sites:
 
 ```julia
 using CUDA
@@ -41,7 +41,7 @@ stage_to_host!(host_buf, ws)
 
 ## `MPI` Extension (`LingXiaoBaseMPIExt`)
 
-Loading `MPI` enables real `MPI.Comm` collectives and GPU-aware point-to-point exchanges using the same API as `SimulatedMPIComm`:
+Use for multi-rank cluster or multi-GPU runs; single-rank runs (`comm = nothing`) and in-process multi-rank unit tests (`SimulatedMPIComm`) do not require `MPI.jl`. Loading `MPI` enables real `MPI.Comm` collectives and GPU-aware point-to-point exchanges using the same API as `SimulatedMPIComm`:
 
 ```julia
 using MPI
@@ -54,7 +54,7 @@ sum_val = global_reduce(1.0, +, comm)
 
 ## `Unitful` Extension (`LingXiaoBaseUnitfulExt`)
 
-Loading `Unitful` enables dimensional `Unitful.Quantity` construction and round-trip conversions:
+Use when constructing unit containers or converting values with explicit physical units (for example `1.0u"nT"` or `6371.0u"km"`); bare-scalar conversions using SI floats do not require `Unitful`. Loading `Unitful` enables dimensional `Unitful.Quantity` construction and round-trip conversions:
 
 ```jldoctest unitful_ext
 julia> using LingXiaoBase, Unitful

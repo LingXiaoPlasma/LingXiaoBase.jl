@@ -44,7 +44,7 @@
                 (:hybrid_vlasov, 1.0),
                 (:lbm, 0.12),
                 (:pic_gaussian, 1.0),
-                (:hermite_koshkarov, 1.0),
+                (:hermite, 1.0),
             )
             sc = solver_scales(conv; mi_me = mu, va_over_c = vac, u_scale = us)
             # Check Alfvén speed: vA_code = B / sqrt(mu0 * n * m_i) == sc.U
@@ -53,11 +53,11 @@
 
             # Check ion cyclotron frequency:
             # - pic_gaussian: q*B/(m*c)
-            # - hermite_koshkarov: q*B/(m*wpe_wce)
+            # - hermite: q*B/(m*wpe_wce)
             # - fluid/lbm/hybrid_vlasov: q*B/m
             oci = if conv === :pic_gaussian
                 sc.q_i * sc.B / (sc.m_i * sc.c_code)
-            elseif conv === :hermite_koshkarov
+            elseif conv === :hermite
                 sc.q_i * sc.B / (sc.m_i * sc.wpe_wce)
             else
                 sc.q_i * sc.B / sc.m_i

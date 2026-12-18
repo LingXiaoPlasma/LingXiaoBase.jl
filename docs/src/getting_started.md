@@ -12,6 +12,19 @@
 
 Optional heavy frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, `Unitful`) are declared under `[weakdeps]` and activate automatically via Julia package extensions in `ext/`.
 
+### When to Use Each Component
+
+| Component | Why solvers need it | Primary users |
+|---|---|---|
+| Simulation & solver interfaces | Provides one lifecycle (`init`, `step!`, `solve!`) and shared accessors across incompatible solver state layouts | All solvers, `LingXiaoCoupling.jl`, `LingXiaoIO.jl`, `LingXiaoBenchmarks.jl` |
+| `Bit` status masks | Packs overlapping cell/node roles (owned, refined, solid, boundary, kinetic-active) into single-instruction checks | `LingXiaoFluid.jl`, `LingXiaoPIC.jl`, `LingXiaoBoltzX.jl`, `LingXiaoHermite.jl`, `LingXiaoLBM.jl`, `LingXiaoBoltz.jl`, `LingXiaoCoupling.jl` |
+| Signed-distance geometry | Represents embedded obstacles, AMR refinement zones, and kinetic active regions without mesh-format lock-in | `LingXiaoFluid.jl`, `LingXiaoLBM.jl`, `LingXiaoBoltz.jl`, `LingXiaoPIC.jl`, `LingXiaoCoupling.jl` |
+| Plasma unit systems | Keeps each solver well-conditioned at its native scales while allowing exact physical I/O and cross-solver conversion | All solvers, `LingXiaoCoupling.jl`, `LingXiaoBenchmarks.jl` |
+| Execution & backend staging | Provides zero-allocation CPU threading/FMA macros and uniform GPU workspace staging without backend branching | `LingXiaoLBM.jl`, `LingXiaoBoltz.jl`, `LingXiaoBoltzX.jl`, `LingXiaoHermite.jl`, `LingXiaoPIC.jl` |
+| Generic MPI & `SimulatedMPIComm` | Lets solvers write halo exchanges and reductions once and test multi-rank logic without `mpiexec` | `LingXiaoLBM.jl`, `LingXiaoBoltz.jl`, `LingXiaoBoltzX.jl`, `LingXiaoHermite.jl`, `LingXiaoFluid.jl`, `LingXiaoPIC.jl` |
+| GLL basis & 2:1 mortars | Shares zero-allocation spectral-element operators and conservative AMR face prolongation/restriction across DG solvers | `LingXiaoBoltz.jl`, `LingXiaoBoltzX.jl`, `LingXiaoHermite.jl` |
+| Model tiers & benchmarks | Ensures cross-model comparisons use identical initial conditions, scale mappings, and on-disk result schemas | `LingXiaoBenchmarks.jl`, all solvers |
+
 ## Installation
 
 `LingXiaoBase.jl` requires Julia `1.11` or newer:
