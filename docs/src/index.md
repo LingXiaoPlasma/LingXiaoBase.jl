@@ -41,7 +41,7 @@ Heavy parallel and unit frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`
 ## Quick Example
 
 ```jldoctest index_quick
-julia> using LingXiaoBase, StaticArrays
+julia> using LingXiaoBase
 
 julia> planet = SphereShape((0.0, 0.0, 0.0), 1.0);
 

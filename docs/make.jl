@@ -5,7 +5,7 @@ using LingXiaoBase
 DocMeta.setdocmeta!(
     LingXiaoBase,
     :DocTestSetup,
-    :(using LingXiaoBase, StaticArrays, Unitful);
+    :(using LingXiaoBase, Unitful);
     recursive = true,
 )
 
