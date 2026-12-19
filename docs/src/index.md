@@ -6,6 +6,9 @@ hero:
   name: "LingXiaoBase.jl"
   text: "Plasma Simulation Foundation"
   tagline: "Shared interfaces and core primitives for the LingXiaoPlasma suite, with no solver dependencies."
+  image:
+    src: /logo.svg
+    alt: LingXiaoPlasma logo
   actions:
     - theme: brand
       text: Getting Started
@@ -34,7 +37,7 @@ features:
 
 # Overview
 
-**LingXiaoBase.jl** is the solver-independent base package of the **LingXiaoPlasma** suite. Fluid, kinetic, Lattice Boltzmann, I/O, and multi-solver coupling packages build on its common abstractions and utilities without depending on any concrete PDE solver.
+**LingXiaoBase.jl** is the solver-independent base package of the **LingXiaoPlasma** (**灵鸮 / 凌霄**, *Língxiāo*) suite. Fluid, kinetic, Lattice Boltzmann, I/O, and multi-solver coupling packages build on its common abstractions and utilities without depending on any concrete PDE solver.
 
 Heavy parallel, GPU, AMR, and dimensional-unit frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, and `Unitful`) live in `[weakdeps]` and load automatically through package extensions only when imported.
 

@@ -1,3 +1,5 @@
+<img align="right" src="docs/src/assets/logo.svg" alt="LingXiaoPlasma logo" width="110">
+
 # LingXiaoBase.jl
 
 [![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://lingxiaoplasma.github.io/LingXiaoBase.jl/stable)
@@ -7,7 +9,7 @@
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Solver-independent foundation package for the **LingXiaoPlasma** simulation suite.
+Solver-independent foundation package for the **LingXiaoPlasma** (**灵鸮 / 凌霄**, *Língxiāo*) simulation suite.
 
 ## Purpose & Scope
 
