@@ -9,10 +9,10 @@ See [README.md](./README.md) for the overview of `LingXiaoBase.jl` (solver-indep
 - Respect manual user edits to code you wrote; explain concerns and ask before reintroducing modified or deleted code.
 
 # Dependencies and environments
-- Never edit `Manifest.toml` manually. Manage dependencies with `Pkg.add` and `Pkg.rm`; edit [Project.toml](./Project.toml) directly only for `[compat]` (keep `Aqua.test_all` passing with `ambiguities = true`, `piracies = true`, `stale_deps = true`; minimum supported Julia version is `1.11`).
+- Never edit `Manifest.toml` manually. Manage dependencies with `Pkg.add` and `Pkg.rm`; edit [Project.toml](./Project.toml) directly only for `[compat]` (keep `Aqua.test_all` passing with `ambiguities = true`, `piracies = true`, `stale_deps = true`; minimum supported Julia version is `1.13`).
 - Keep `LingXiaoBase` solver-independent: never add solver packages to `[deps]`, and keep optional backend/framework integrations (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, `Unitful`) in `[weakdeps]` + `ext/`.
 
 # Testing
 - Full test suite (`Aqua.jl`, `CommonSolve` verbs, `Bit` masks, SDF shapes, `Unitful` extension, execution macros, backend services, `SimulatedMPIComm`, `AMReX` extension, and `GLLBasis`/`GLLMortar`): `julia --project=. -e 'using Pkg; Pkg.test()'`
 - Multi-rank MPI extension test ([test/test_mpi.jl](./test/test_mpi.jl), with `MPI.jl` available in the active environment): `mpiexec -n 2 julia --project=. test/test_mpi.jl`
-- Wrap warmup + `@allocated` checks in helper functions (as in [test/runtests.jl](./test/runtests.jl)) to avoid top-level/`@testset` boxing on Julia 1.11.
+- Wrap warmup + `@allocated` checks in helper functions (as in [test/runtests.jl](./test/runtests.jl)) to avoid top-level/`@testset` boxing.

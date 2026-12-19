@@ -46,7 +46,7 @@ StaticArrays = "1"
 TOML = "1"
 TimerOutputs = "0.5, 1"
 Unitful = "1"
-julia = "1.11"
+julia = "1.13"
 
 [extras]
 AMReX = "a8c90f12-3b4e-4d5a-9c1e-7f8a2b3c4d5e"

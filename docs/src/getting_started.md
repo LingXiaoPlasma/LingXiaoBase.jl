@@ -27,7 +27,7 @@ Optional heavy frameworks (`AMReX`, `CUDA`, `KernelAbstractions`, `MPI`, `Unitfu
 
 ## Installation
 
-`LingXiaoBase.jl` requires Julia `1.11` or newer:
+`LingXiaoBase.jl` requires Julia `1.13` or newer:
 
 ```julia
 using Pkg

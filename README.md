@@ -36,7 +36,7 @@ Heavy parallel, GPU, AMR, and dimensional-unit libraries live in `[weakdeps]` an
 
 ## Installation
 
-`LingXiaoBase.jl` requires Julia `1.11` or newer:
+`LingXiaoBase.jl` requires Julia `1.13` or newer:
 
 ```julia
 using Pkg
