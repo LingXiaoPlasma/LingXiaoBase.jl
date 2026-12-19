@@ -52,7 +52,7 @@ Pkg.develop(path = "/path/to/LingXiaoBase.jl")
 
 ## Documentation
 
-Quick-start examples, guides, testing instructions, extension details, and the auto-generated API reference are available in the [documentation](https://lingxiaoplasma.github.io/LingXiaoBase.jl/dev).
+Quick-start examples, guides, testing instructions, extension details, and the API reference are available in the [documentation](https://lingxiaoplasma.github.io/LingXiaoBase.jl/dev).
 
 ## License
 
