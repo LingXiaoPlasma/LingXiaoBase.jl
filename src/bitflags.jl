@@ -22,6 +22,7 @@ const iPicActive_ = Int32(16)
 const iPicBuffer_ = Int32(17)
 const iKineticActive_ = iPicActive_
 const iKineticBuffer_ = iPicBuffer_
+const iDynNewCell_ = Int32(30)
 
 # UInt32 mask flags (0..9 + 16..17)
 const NONE = UInt32(0)
@@ -65,6 +66,7 @@ const _TRUE_LEAF_MASK = _LEAF_MASK | (Int32(1) << iBody_)
 @inline is_pic_buffer(s::Signed)::Bool = check_bit(s, iPicBuffer_)
 @inline is_kinetic_active(s::Signed)::Bool = check_bit(s, iKineticActive_)
 @inline is_kinetic_buffer(s::Signed)::Bool = check_bit(s, iKineticBuffer_)
+@inline is_dyn_new_cell(s::Signed)::Bool = check_bit(s, iDynNewCell_)
 
 @inline is_leaf(s::T) where {T <: Signed} = (s & T(_LEAF_MASK)) == zero(T)
 @inline is_true_leaf(s::T) where {T <: Signed} = (s & T(_TRUE_LEAF_MASK)) == zero(T)
@@ -103,7 +105,7 @@ const _TRUE_LEAF_MASK = _LEAF_MASK | (Int32(1) << iBody_)
 
 export iLevBny_, iDomainBny_, iLevEdge_, iDomainEdge_, iNew_,
     iOwner_, iRefined_, iRefinedNeighbour_, iBody_, iBodyInterior_,
-    iPicActive_, iPicBuffer_, iKineticActive_, iKineticBuffer_,
+    iPicActive_, iPicBuffer_, iKineticActive_, iKineticBuffer_, iDynNewCell_,
     NONE, SOLID, BOUNDARY, GHOST, REFINED,
     INFLOW, OUTFLOW, ABSORBING, REFLECTING, CONDUCTING, SYMMETRY,
     GAS_SOURCE, VACUUM,
@@ -111,7 +113,7 @@ export iLevBny_, iDomainBny_, iLevEdge_, iDomainEdge_, iNew_,
     is_lev_boundary, is_domain_boundary, is_lev_edge, is_domain_edge,
     is_new, is_owner, is_refined, is_refined_neighbour,
     is_body, is_body_interior, is_pic_active, is_pic_buffer,
-    is_kinetic_active, is_kinetic_buffer,
+    is_kinetic_active, is_kinetic_buffer, is_dyn_new_cell,
     is_leaf, is_true_leaf,
     set_lev_boundary, set_domain_boundary, set_lev_edge, set_domain_edge,
     set_new, remove_new, set_owner, remove_owner,
