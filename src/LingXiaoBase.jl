@@ -42,6 +42,7 @@ export init, solve, solve!, step!
 export AbstractPlasmaProblem, AbstractPlasmaSimulation, AbstractCoupledSimulation,
     AbstractPlasmaGrid, AbstractAMReXGrid
 export primary_solver, secondary_solver, couple!, regrid_coupled!, reallocate_fields!
+export mark_pic_region!, extract_pic_coupling_state!, inject_pic_feedback!
 export amr_core, ndim_spatial, is_fake_1d, is_fake_2d, register_refine_shape!
 export cell_volume, inv_cell_volume, total_spatial_cells
 export update_cell_status!, update_node_status!, mark_refined_cells!, rebuild_status_masks!,

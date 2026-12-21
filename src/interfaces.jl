@@ -213,6 +213,30 @@ shared AMR regrid of its underlying grid.
 function reallocate_fields! end
 
 """
+    mark_pic_region!(target, args...; kwargs...)
+
+Mark active and buffer cells for an embedded kinetic/PIC coupling region.
+Extended by `LingXiaoFluid` and `LingXiaoCoupling`.
+"""
+function mark_pic_region! end
+
+"""
+    extract_pic_coupling_state!(args...; kwargs...)
+
+Extract fluid magnetic field and bulk moments for coupling into a kinetic/PIC solver.
+Extended by `LingXiaoFluid` and `LingXiaoCoupling`.
+"""
+function extract_pic_coupling_state! end
+
+"""
+    inject_pic_feedback!(args...; kwargs...)
+
+Inject kinetic/PIC magnetic field and fluid moment feedback into active fluid cells.
+Extended by `LingXiaoFluid` and `LingXiaoCoupling`.
+"""
+function inject_pic_feedback! end
+
+"""
     AbstractTimedObject
 
 Mixin supertype for solver objects carrying a `TimerOutput` field named `timer`.
