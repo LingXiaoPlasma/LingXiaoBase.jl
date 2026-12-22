@@ -19,8 +19,9 @@
     @testset "Canonical Phase 1 & Phase 2 Benchmark Specs" begin
         for cid in (
                 :alfven_mhd_1d, :whistler_dispersive_1d, :iaw_landau_1d,
-                :pcai_1d, :brio_wu_1d, :gem_reconnection_2d, :magnetosphere_2d,
-                :orszag_tang_2d, :landau_damping_1d, :two_stream_1d, :lunar_wake_2d,
+                :pcai_1d, :brio_wu_1d, :gem_reconnection_2d, :forcefree_reconnection_2d,
+                :magnetosphere_2d, :orszag_tang_2d, :landau_damping_1d,
+                :two_stream_1d, :lunar_wake_2d,
             )
             s_smoke = benchmark_spec(cid; profile = :smoke)
             s_phys = benchmark_spec(cid; profile = :physics)
@@ -117,6 +118,26 @@
         eq0 = harris_sheet_equilibrium(0.0, 0.0, gem)
         eq1 = harris_sheet_equilibrium(0.0, 1.5, gem)
         @test (eq0.pi + eq0.pe + 0.5 * eq0.Bx^2) ≈ (eq1.pi + eq1.pe + 0.5 * eq1.Bx^2) rtol = 1.0e-12
+
+        ff0 = ForceFreeReconnectionSpec(; perturb = 0.0)
+        fe0 = force_free_equilibrium(0.0, 0.0, ff0)
+        fe1 = force_free_equilibrium(1.3, 0.7, ff0)
+        fe2 = force_free_equilibrium(1.3, -0.7, ff0)
+        b_tot_sq = ff0.B0^2 + ff0.Bg^2
+        @test (fe0.Bx^2 + fe0.By^2 + fe0.Bz^2) ≈ b_tot_sq rtol = 1.0e-13
+        @test (fe1.Bx^2 + fe1.By^2 + fe1.Bz^2) ≈ b_tot_sq rtol = 1.0e-13
+        @test fe1.Bx ≈ -fe2.Bx rtol = 1.0e-13
+        @test fe0.Bz ≈ sqrt(b_tot_sq) rtol = 1.0e-13
+        @test fe0.n == ff0.n0 && fe1.n == ff0.n0
+        d_ff = 1.0e-6
+        dbz_dy = (force_free_equilibrium(1.3, 0.7 + d_ff, ff0).Bz0 - force_free_equilibrium(1.3, 0.7 - d_ff, ff0).Bz0) / (2 * d_ff)
+        dbx_dy = (force_free_equilibrium(1.3, 0.7 + d_ff, ff0).Bx - force_free_equilibrium(1.3, 0.7 - d_ff, ff0).Bx) / (2 * d_ff)
+        @test fe1.Jx ≈ dbz_dy rtol = 1.0e-7
+        @test fe1.Jz ≈ -dbx_dy rtol = 1.0e-7
+        ff_p = ForceFreeReconnectionSpec()
+        dbx_dx = (force_free_equilibrium(1.3 + d_ff, 0.7, ff_p).Bx - force_free_equilibrium(1.3 - d_ff, 0.7, ff_p).Bx) / (2 * d_ff)
+        dby_dy = (force_free_equilibrium(1.3, 0.7 + d_ff, ff_p).By - force_free_equilibrium(1.3, 0.7 - d_ff, ff_p).By) / (2 * d_ff)
+        @test abs(dbx_dx + dby_dy) < 1.0e-8
 
         ot = OrszagTang2DSpec()
         ot_pt = orszag_tang_ic(1.3, 2.7, ot)

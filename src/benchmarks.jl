@@ -654,6 +654,62 @@ spec_case_id(::TwoStream1DSpec) = :two_stream_1d
 spec_case_id(::LunarWake2DSpec) = :lunar_wake_2d
 
 """
+    ForceFreeReconnectionSpec(; profile=:physics, ...)
+
+2D3V force-free current-sheet magnetic reconnection benchmark (Le et al. 2016 /
+FLEKS `ForceFreeIC`) in canonical ion-inertial / Alfvén units (`d_i = 1`, `B0 = 1`,
+`n0 = 1`). Total equilibrium magnetic pressure `Bx^2 + Bz^2 = B0^2 + Bg^2` is
+uniform so plasma density and pressure are strictly uniform.
+"""
+struct ForceFreeReconnectionSpec <: AbstractBenchmarkSpec
+    profile::Symbol
+    Lx_di::Float64
+    Ly_di::Float64
+    lambda_di::Float64
+    B0::Float64
+    Bg::Float64
+    n0::Float64
+    beta_i::Float64
+    beta_e::Float64
+    perturb::Float64
+    gamma::Float64
+    electron_gamma::Float64
+    mi_me::Float64
+    va_over_c::Float64
+    t_end_wci::Float64
+end
+
+function ForceFreeReconnectionSpec(;
+        profile::Symbol = :physics,
+        Lx_di::Real = 20.0,
+        Ly_di::Real = 10.0,
+        lambda_di::Real = 1.0,
+        B0::Real = 1.0,
+        Bg::Real = 0.3,
+        n0::Real = 1.0,
+        beta_i::Real = 0.50,
+        beta_e::Real = 0.10,
+        perturb::Real = 0.05,
+        gamma::Real = 5.0 / 3.0,
+        electron_gamma::Real = 1.0,
+        mi_me::Real = 25.0,
+        va_over_c::Real = 0.06,
+        t_end_wci::Union{Nothing, Real} = nothing,
+    )
+    prof = _validate_profile(profile)
+    tend = t_end_wci === nothing ? (prof === :smoke ? 4.0 : 30.0) : Float64(t_end_wci)
+    return ForceFreeReconnectionSpec(
+        prof, Float64(Lx_di), Float64(Ly_di), Float64(lambda_di),
+        Float64(B0), Float64(Bg), Float64(n0),
+        Float64(beta_i), Float64(beta_e), Float64(perturb),
+        Float64(gamma), Float64(electron_gamma),
+        Float64(mi_me), Float64(va_over_c), tend,
+    )
+end
+
+spec_case_id(::ForceFreeReconnectionSpec) = :forcefree_reconnection_2d
+
+"""
     benchmark_spec(case_id::Symbol; profile::Symbol = :physics, kwargs...) -> AbstractBenchmarkSpec
 
 Construct a canonical benchmark specification by `case_id`.
@@ -665,6 +721,7 @@ function benchmark_spec(case_id::Symbol; profile::Symbol = :physics, kwargs...)
     case_id === :pcai_1d && return PcaiSpec(; profile = profile, kwargs...)
     case_id === :brio_wu_1d && return BrioWuShockSpec(; profile = profile, kwargs...)
     case_id === :gem_reconnection_2d && return GemReconnectionSpec(; profile = profile, kwargs...)
+    case_id === :forcefree_reconnection_2d && return ForceFreeReconnectionSpec(; profile = profile, kwargs...)
     case_id === :magnetosphere_2d && return ScaledMagnetosphere2DSpec(; profile = profile, kwargs...)
     case_id === :orszag_tang_2d && return OrszagTang2DSpec(; profile = profile, kwargs...)
     case_id === :landau_damping_1d && return LandauDamping1DSpec(; profile = profile, kwargs...)
@@ -957,6 +1014,54 @@ function harris_sheet_equilibrium(x::Real, y::Real, spec::GemReconnectionSpec)
         Te = Te,
         pi = n * Ti,
         pe = n * Te,
+    )
+end
+
+"""
+    force_free_equilibrium(x, y, spec::ForceFreeReconnectionSpec) -> NamedTuple
+
+Evaluate the 2D force-free current-sheet reconnection equilibrium (Le et al. 2016 /
+FLEKS `ForceFreeIC`) + divergence-free magnetic perturbation at `(x, y)` in canonical
+`(d_i, B0, n0, mu0=1)` units, with `y` centered at `0` on `[-Ly/2, Ly/2]`.
+Returns `(; Bx, By, Bz, Bz0, n, Jx, Jz, Ti, Te, pi, pe)`.
+"""
+function force_free_equilibrium(x::Real, y::Real, spec::ForceFreeReconnectionSpec)
+    xf = Float64(x)
+    yf = Float64(y)
+    lam = spec.lambda_di
+    u = yf / lam
+    th = tanh(u)
+    sech = abs(u) > 40.0 ? 0.0 : inv(cosh(u))
+    sech2 = sech * sech
+
+    dBx = -spec.perturb * spec.B0 * (0.5 * spec.Lx_di / spec.Ly_di) *
+        cos(2π * xf / spec.Lx_di) * sin(π * yf / spec.Ly_di)
+    dBy = spec.perturb * spec.B0 *
+        sin(2π * xf / spec.Lx_di) * cos(π * yf / spec.Ly_di)
+    Bx = spec.B0 * th + dBx
+    By = dBy
+    Bz0 = sqrt(spec.Bg * spec.Bg + spec.B0 * spec.B0 * sech2)
+    Bz = Bz0
+
+    Jx = Bz0 > 0.0 ? -(spec.B0 * spec.B0 / (lam * Bz0)) * sech2 * th : 0.0
+    Jz = -(spec.B0 / lam) * sech2
+    n = spec.n0
+    pi_val = 0.5 * spec.beta_i * spec.B0 * spec.B0
+    pe_val = 0.5 * spec.beta_e * spec.B0 * spec.B0
+    Ti = pi_val / n
+    Te = pe_val / n
+    return (
+        Bx = Bx,
+        By = By,
+        Bz = Bz,
+        Bz0 = Bz0,
+        n = n,
+        Jx = Jx,
+        Jz = Jz,
+        Ti = Ti,
+        Te = Te,
+        pi = pi_val,
+        pe = pe_val,
     )
 end
 

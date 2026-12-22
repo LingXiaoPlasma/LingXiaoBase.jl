@@ -83,12 +83,13 @@ export AbstractModelTier, IdealMHDTier, HallMHDTier, AnisoMHDTier,
     HybridKineticTier, FullKineticTier, CoupledTier
 export ModelCapabilities, model_capabilities, tier_from_symbol, tier_symbol
 export AbstractBenchmarkSpec, CircularAlfvenSpec, WhistlerWaveSpec, IawLandauSpec,
-    PcaiSpec, BrioWuShockSpec, GemReconnectionSpec, ScaledMagnetosphere2DSpec,
-    OrszagTang2DSpec, LandauDamping1DSpec, TwoStream1DSpec, LunarWake2DSpec
+    PcaiSpec, BrioWuShockSpec, GemReconnectionSpec, ForceFreeReconnectionSpec,
+    ScaledMagnetosphere2DSpec, OrszagTang2DSpec, LandauDamping1DSpec,
+    TwoStream1DSpec, LunarWake2DSpec
 export spec_case_id, benchmark_spec, spec_to_dict, spec_from_dict
 export solver_scales, thermal_speed_code
 export shielded_line_dipole_delta_B, magnetosphere_sw_taper, harris_sheet_equilibrium,
-    orszag_tang_ic, lunar_wake_ic
+    force_free_equilibrium, orszag_tang_ic, lunar_wake_ic
 export BenchmarkResult, write_benchmark_result, read_benchmark_result, import_legacy_magnetosphere_snapshot
 
 @setup_workload begin
