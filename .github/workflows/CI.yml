@@ -14,5 +14,4 @@ jobs:
       os-list: '["ubuntu-latest"]'
       run-runic: true
       codecov: true
-      registry-url: 'https://github.com/LingXiaoPlasma/LingXiaoRegistry.git'
     secrets: inherit
