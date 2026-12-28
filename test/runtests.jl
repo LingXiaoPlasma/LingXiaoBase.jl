@@ -546,6 +546,19 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
         @test to_code(us, :temperature, 1.0u"eV") ≈ to_code(us, :temperature, 11604.518u"K") rtol = 1.0e-6
         @test to_physical(us, :temperature, to_code(us, :temperature, 2.0u"eV"), u"eV") ≈ 2.0u"eV" rtol = 1.0e-12
         @test_throws ArgumentError PhysicalUnits(; L = 1.0)
+
+        # FLEKS normalization written out independently of `src/units.jl`
+        for L0 in (1.0, 3389.5e3, 6.371e6, 7.1492e7)
+            pu = @inferred PhysicalUnits(MhdUnits(; L0 = L0, rho0 = 5.0e-21, U0 = 4.0e5))
+            mp, qe, c = 1.67262192369e-27, 1.602176634e-19, 299792458.0
+            M0 = 1.0e7 * L0 * (mp / qe) * (mp / qe)
+            rho0 = M0 / (L0 * L0 * L0)
+            B0 = sqrt(1.0e-7 * rho0) * c
+            Lcgs, Ucgs = 100.0 * L0, 100.0 * c
+            J0 = sqrt(1000.0 * M0 * Lcgs) * Ucgs * Ucgs / (Lcgs * Lcgs * Lcgs) / (1.0e-5 * Ucgs)
+            @test pu === PhysicalUnits(L0, c, L0 / c, M0, rho0, rho0 / mp, B0, c * B0, rho0 * c * c, J0, 1.0)
+            @test pu === PhysicalUnits(; L = L0 * u"m")
+        end
         @test_throws ArgumentError to_code(us, :number_density, 5.0)
         @test to_code(us, :velocity, 0) == 0.0
 

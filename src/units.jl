@@ -305,9 +305,12 @@ end
 
 """
     PhysicalUnits(; L, c=nothing, scaling=1.0)
+    PhysicalUnits(u::MhdUnits)
 
 FLEKS normalized CGS-Gaussian unit system (`c = 1` and proton `q/m = 1` in code units).
-Requires `Unitful` quantities for dimensional inputs (`L`, and `c` when provided).
+The keyword form requires `Unitful` quantities for dimensional inputs (`L`, and `c` when
+provided). The [`MhdUnits`](@ref) form shares the length unit `u.L0` and uses the physical
+speed of light, giving the PIC unit system matching an MHD solver on the same grid.
 """
 struct PhysicalUnits <: AbstractPlasmaUnits
     L0::Float64
@@ -337,16 +340,22 @@ end
 function PhysicalUnits(; L, c = nothing, scaling::Real = 1.0)
     L0 = _strip_si_strict(L, :length)
     U0 = c === nothing ? _C_SI : _strip_si_strict(c, :velocity)
+    return _physical_units_si(L0, U0, Float64(scaling))
+end
+
+PhysicalUnits(u::MhdUnits) = _physical_units_si(u.L0, _C_SI, 1.0)
+
+function _physical_units_si(L0::Float64, U0::Float64, S::Float64)::PhysicalUnits
     (L0 > 0 && U0 > 0) || throw(ArgumentError("PhysicalUnits: L and c must be positive"))
-    scaling > 0 || throw(ArgumentError("PhysicalUnits: scaling must be positive"))
-    S = Float64(scaling)
+    S > 0 || throw(ArgumentError("PhysicalUnits: scaling must be positive"))
     T0 = L0 / U0
-    M0 = 1.0e7 * L0 * (_MP_SI / _E_SI * S)^2
+    mp_e_ratio = _MP_SI / _E_SI * S
+    M0 = 1.0e7 * L0 * mp_e_ratio * mp_e_ratio
     rho0 = M0 / L0^3
     n0 = rho0 / _MP_SI
     B0 = sqrt(1.0e-7 * rho0) * U0
     E0 = U0 * B0
-    P0 = rho0 * U0^2
+    P0 = rho0 * U0 * U0
     Lcgs = 100.0 * L0
     Ucgs = 100.0 * U0
     Mcgs = 1000.0 * M0
