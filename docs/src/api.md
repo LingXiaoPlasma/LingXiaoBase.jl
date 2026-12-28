@@ -50,6 +50,14 @@ Pages = ["execution.jl", "backends.jl"]
 Private = false
 ```
 
+## AMReX Descriptors, GPU Streams & Cell Loops
+
+```@autodocs
+Modules = [LingXiaoBase]
+Pages = ["amrex_helpers.jl"]
+Private = false
+```
+
 ## Distributed MPI & Simulated Cluster
 
 ```@autodocs

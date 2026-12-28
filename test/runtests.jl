@@ -22,6 +22,18 @@ function _fast_bcast_alloc_test!(dst, a, b)
     end
 end
 
+# Weighted sum of all inputs into the first array, for any number of MultiFabs
+@inline function _cells_test_op(i, j, k, out, rest_and_params...)
+    ins, a = Base.front(rest_and_params), last(rest_and_params)
+    vals = map(arr -> @inbounds(arr[i, j, k, 1]), ins)
+    @inbounds out[i, j, k, 1] = +(a * (i + 100 * j + 10_000 * k), vals...)
+    return nothing
+end
+function _alloc_parallel_for_cells(on, mfs, params, ng)
+    parallel_for_cells!(_cells_test_op, on, mfs, params; nghost = ng)
+    return @allocated parallel_for_cells!(_cells_test_op, on, mfs, params; nghost = ng)
+end
+
 _const_to_code_len(u, x) = to_code(u, :length, x)
 _const_to_code_temp(u, x) = to_code(u, :temperature, x)
 _const_to_code_val_len(u, x) = to_code(u, x, :length)
@@ -910,6 +922,68 @@ KernelAbstractions.get_backend(::_MockDeviceDenseVector) = CPU()
                 end
             end
             @test sync_ok
+
+            @testset "MultiFab descriptors, streams & parallel_for_cells!" begin
+                mf_a = AMReX.allocate_cell_mf(g, 0, 1, 2; init_val = 0.0)
+                desc, fab_dims = amrex_mf_descriptor_and_dims(mf_a)
+                @test fab_dims == desc.max_valid_dims .+ Int32(4)
+                @test amrex_mf_descriptor(mf_a) === desc
+                clear_amrex_descriptor_cache!(mf_a)
+                @test amrex_mf_descriptor(mf_a) !== desc
+                clear_amrex_descriptor_cache!()
+
+                @test with_amrex_stream(() -> with_amrex_stream(() -> 1, g; sync_on_exit = true)) == 1
+                @test_throws ErrorException with_amrex_stream(() -> error("x"), mf_a)
+                @test LingXiaoBase._AMREX_STREAM_DEPTH[] == 0
+
+                if !AMReX.is_gpu_build()
+                    @test Base.get_extension(LingXiaoBase, :LingXiaoBaseAMReXKAExt) !== nothing
+                    src = AMReX.allocate_cell_mf(g, 0, 1, 2; init_val = 0.5)
+                    isrc = AMReX.allocate_cell_imf(g, 0, 1, 2; init_val = 3)
+                    for n_in in 0:5, ng in ((0, 0, 0), (2, 1, 0))
+                        mfs = (mf_a, ntuple(m -> isodd(m) ? src : isrc, n_in)...)
+                        @test _alloc_parallel_for_cells(mf_a, mfs, 2.0, ng) == 0
+                    end
+
+                    # Every index of the grown boxes is written, nothing outside, and the
+                    # KernelAbstractions path agrees with the CPU loop.
+                    ba, dm = AMReX.box_array(g, 0), AMReX.dist_map(g, 0)
+                    for on in (mf_a, AMReX.MultiFab(AMReX.face_box_array(g, 0, 0), dm, 1, 0)),
+                            ng in (0, (2, 1, 0))
+
+                        ng3 = LingXiaoBase._nghost3(ng)
+                        nodal_x = on !== mf_a
+                        oba = nodal_x ? AMReX.face_box_array(g, 0, 0) : ba
+                        cpu, ka = AMReX.MultiFab(oba, dm, 1, 2), AMReX.MultiFab(oba, dm, 1, 2)
+                        AMReX.set_val!(cpu, -1.0)
+                        AMReX.set_val!(ka, -1.0)
+                        parallel_for_cells!(_cells_test_op, on, (cpu, src, isrc), 2.0; nghost = ng)
+                        LingXiaoBase._gpu_parallel_for_cells!(
+                            _cells_test_op, on, (ka, src, isrc), 2.0, ng3, 128,
+                        )
+                        ok = true
+                        AMReX.each_fab(cpu) do mfi, vbx, a
+                            b = AMReX.array4(ka, mfi)
+                            rs = AMReX.bounds(vbx)
+                            for k in axes(a, 3), j in axes(a, 2), i in axes(a, 1)
+                                inside = all(
+                                    map((x, r, n) -> first(r) - n <= x <= last(r) + n, (i, j, k), rs, ng3),
+                                )
+                                want = inside ? 2.0 * (i + 100 * j + 10_000 * k) + 3.5 : -1.0
+                                ok &= a[i, j, k, 1] == b[i, j, k, 1] == want
+                            end
+                        end
+                        @test ok
+                    end
+                end
+                @test_throws ArgumentError LingXiaoBase._gpu_parallel_for_cells!(
+                    identity, nothing, (), nothing, (0, 0, 0), 128,
+                )
+                for lims in ((16, 16, 1, 128), (64, 64, 64, 256), (64, 64, 64, 16), (1, 1, 1, 128))
+                    wg = LingXiaoBase._choose_wg(lims[1:3]...; max_threads = lims[4])
+                    @test 1 <= prod(wg) <= lims[4]
+                end
+            end
 
             pool = AMReX.ScratchMultiFabPool()
             AMReX.with_scratch_mf!(pool, g, 0, 1, 0; init_val = 3.0f0) do mf

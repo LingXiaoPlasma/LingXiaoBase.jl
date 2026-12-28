@@ -4,7 +4,8 @@
 
 | Extension | Trigger Package | Capabilities Provided |
 |---|---|---|
-| `LingXiaoBaseAMReXExt` | `AMReX` | `AbstractAMReXGrid` method forwarding, [`cell_volume`](@ref), [`inv_cell_volume`](@ref), [`total_spatial_cells`](@ref), [`register_refine_shape!`](@ref), [`update_cell_status!`](@ref), [`update_node_status!`](@ref), [`mark_refined_cells!`](@ref), [`mark_region_bits!`](@ref), [`sync_region_bits!`](@ref) |
+| `LingXiaoBaseAMReXExt` | `AMReX` | `AbstractAMReXGrid` method forwarding, [`cell_volume`](@ref), [`inv_cell_volume`](@ref), [`total_spatial_cells`](@ref), [`register_refine_shape!`](@ref), [`update_cell_status!`](@ref), [`update_node_status!`](@ref), [`mark_refined_cells!`](@ref), [`mark_region_bits!`](@ref), [`sync_region_bits!`](@ref), [`amrex_mf_descriptor`](@ref), [`with_amrex_stream`](@ref), CPU [`parallel_for_cells!`](@ref) |
+| `LingXiaoBaseAMReXKAExt` | `AMReX`, `KernelAbstractions`, `Adapt` | GPU [`parallel_for_cells!`](@ref) |
 | `LingXiaoBaseCUDAExt` | `CUDA` | [`cuda_backend`](@ref), [`bind_local_gpu!`](@ref), CUDA [`device_workspace`](@ref), page-locked [`pinned_buffer`](@ref), asynchronous [`stage_to_host!`](@ref) / [`sync_backend`](@ref), [`device_kind`](@ref) |
 | `LingXiaoBaseKAExt` | `KernelAbstractions` | Backend-generic [`device_workspace`](@ref), [`allocate_backend`](@ref), [`sync_backend`](@ref), [`device_kind`](@ref) |
 | `LingXiaoBaseMPIExt` | `MPI` | `MPI.Comm` methods for [`local_comm_rank`](@ref), [`local_comm_size`](@ref), [`comm_split`](@ref), [`mpi_has_cuda`](@ref), [`global_reduce`](@ref), [`global_reduce!`](@ref), [`mpi_waitall!`](@ref), [`mpi_p2p_exchange!`](@ref) |
