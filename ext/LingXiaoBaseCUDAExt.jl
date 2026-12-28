@@ -8,6 +8,7 @@ import LingXiaoBase:
     device_workspace,
     pinned_buffer,
     stage_to_host!,
+    sync_array_stream!,
     sync_backend
 
 @inline _is_cuda_array(::CuArray) = true
@@ -41,6 +42,16 @@ function stage_to_host!(dst::AbstractArray, src::AnyCuArray)
 end
 
 """
+    sync_array_stream!(A::AnyCuArray)
+
+Block until all queued CUDA operations on the active stream have completed.
+"""
+function sync_array_stream!(::AnyCuArray)
+    CUDA.synchronize()
+    return nothing
+end
+
+"""
     sync_backend(::CUDABackend)
 
 Block until all queued CUDA kernels and transfers on the active device have completed.
@@ -57,10 +68,8 @@ device_kind(::CUDABackend) =
 
 function __init__()
     LingXiaoBase._CUDA_BACKEND_FN[] = CUDA.CUDABackend
-    LingXiaoBase._CUDA_SYNC_FN[] = CUDA.synchronize
     LingXiaoBase._CUDA_NDEVICES_FN[] = () -> (CUDA.functional() ? Int(CUDA.ndevices()) : 0)
     LingXiaoBase._CUDA_SET_DEVICE_FN[] = (id::Int) -> (CUDA.device!(id); Int(CUDA.deviceid(CUDA.device())))
-    LingXiaoBase._CUDA_GET_DEVICE_FN[] = () -> (CUDA.functional() ? Int(CUDA.deviceid(CUDA.device())) : -1)
     return nothing
 end
 

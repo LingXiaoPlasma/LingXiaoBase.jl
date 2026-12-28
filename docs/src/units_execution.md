@@ -12,7 +12,7 @@ Plasma models span vastly different characteristic scales: MHD evolves on macros
 | [`HybridUnits`](@ref) | Alfvénic / ion-inertial (`v_A = 1`, `Omega_ci = 1`, `d_i = 1`) | Ion-scale hybrid-kinetic / Hall solvers (`LingXiaoBoltz.jl`, `LingXiaoBoltzX.jl`) |
 | [`HermiteUnits`](@ref) | Electron-inertial (`d_e = 1`, `omega_pe = 1`, `c = 1`, `m_e = 1`) | Electron-scale full-kinetic Vlasov–Maxwell (`LingXiaoHermite.jl`) |
 | [`MhdUnits`](@ref) / [`PlanetaryMhdUnits`](@ref) | Magnetohydrodynamic scaling from `(L0, rho0, U0)` | Macroscopic fluid and planetary MHD (`LingXiaoFluid.jl`, `LingXiaoLBM.jl`) |
-| [`PhysicalUnits`](@ref) (`PICUnits`, `PlanetaryUnits`) | FLEKS normalized CGS-Gaussian (`c = 1`, proton `q/m = 1`; requires `Unitful` inputs) | CGS-Gaussian PIC runs (`LingXiaoPIC.jl`) |
+| [`PhysicalUnits`](@ref) (`PICUnits`, `PlanetaryUnits`) | FLEKS normalized CGS-Gaussian (`c = 1`, proton `q/m = 1`; built from `Unitful` inputs or an `MhdUnits`) | CGS-Gaussian PIC runs (`LingXiaoPIC.jl`) |
 
 Use [`to_code`](@ref) and [`to_physical`](@ref) at simulation boundaries (converting physical initial conditions or observational diagnostics to and from solver units), and use [`convert_units`](@ref) when coupling solvers with different native normalizations in `LingXiaoCoupling.jl` or comparing models in `LingXiaoBenchmarks.jl`. All unit systems share [`unit_scale`](@ref), [`convert_units`](@ref), [`to_code`](@ref), [`to_physical`](@ref), and [`code_speed_of_light`](@ref) over the canonical quantity symbols in [`QUANTITY_KINDS`](@ref):
 

@@ -4,10 +4,8 @@
 
 const _STAGE_SYNC_FN = Ref{Any}(nothing)
 const _CUDA_BACKEND_FN = Ref{Any}(nothing)
-const _CUDA_SYNC_FN = Ref{Any}(nothing)
 const _CUDA_NDEVICES_FN = Ref{Any}(nothing)
 const _CUDA_SET_DEVICE_FN = Ref{Any}(nothing)
-const _CUDA_GET_DEVICE_FN = Ref{Any}(nothing)
 const _AMREX_GPU_DEVICE_FN = Ref{Any}(nothing)
 
 @inline _is_cuda_array(::AbstractArray) = false
@@ -72,15 +70,11 @@ end
     sync_array_stream!(A::AbstractArray)
 
 Block until asynchronous device operations producing or consuming `A` have completed.
-This is a zero-overhead no-op for host `Array`s and host-backed wrappers.
+This is a zero-overhead no-op for host `Array`s and host-backed wrappers. Extended for CUDA
+arrays by `LingXiaoBaseCUDAExt`; other device arrays synchronize via `LingXiaoBaseKAExt`.
 """
 @inline function sync_array_stream!(A::AbstractArray)
-    _is_host_array(A) && return nothing
-    if _is_cuda_array(A)
-        fn = _CUDA_SYNC_FN[]
-        fn !== nothing && (fn(); return nothing)
-    end
-    _stage_sync(A)
+    _is_host_array(A) || _stage_sync(A)
     return nothing
 end
 

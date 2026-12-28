@@ -2,11 +2,13 @@ module LingXiaoBaseAMReXExt
 
 using AMReX: AMReX
 using LingXiaoBase: LingXiaoBase, AbstractAMReXGrid, AbstractGeoShape, Bit, amr_core, bounding_box,
-    contains_point, in_expanded_buffer, is_fake_1d, is_fake_2d, ndim_spatial, signed_distance
+    contains_point, in_expanded_buffer, is_fake_1d, is_fake_2d, ndim_spatial, signed_distance,
+    _AMREX_STREAM_DEPTH, _gpu_parallel_for_cells!, _nghost3
 using StaticArrays: SVector
-import LingXiaoBase: cell_volume, inv_cell_volume, mark_refined_cells!, mark_region_bits!,
-    register_refine_shape!, sync_region_bits!, total_spatial_cells, update_cell_status!,
-    update_node_status!
+import LingXiaoBase: amrex_mf_descriptor, amrex_mf_descriptor_and_dims, cell_volume,
+    clear_amrex_descriptor_cache!, inv_cell_volume, mark_refined_cells!, mark_region_bits!,
+    parallel_for_cells!, register_refine_shape!, sync_region_bits!, total_spatial_cells,
+    update_cell_status!, update_node_status!, with_amrex_stream
 
 @inline _to_ntuple3(c::NTuple{3, Real}) = (Float64(c[1]), Float64(c[2]), Float64(c[3]))
 @inline _to_ntuple3(c::SVector{3, <:Real}) = (Float64(c[1]), Float64(c[2]), Float64(c[3]))
@@ -746,6 +748,94 @@ function sync_region_bits!(
         sync_region_bits!(dst_levels[lev + 1], src_levels[lev + 1], AMReX.geometry(g, lev); mask = mask)
     end
     return dst_levels
+end
+
+# ------------------------------------------------------------------------------
+# MultiFab descriptor cache, GPU stream scope & cell loops
+# ------------------------------------------------------------------------------
+
+const _AnyMultiFab = Union{AMReX.JlMultiFab, AMReX.JliMultiFab}
+const _OwnedMultiFab = Union{AMReX.JlMultiFabAllocated, AMReX.JliMultiFabAllocated}
+const _DescAndDims = Tuple{AMReX.BatchedMFDescriptor, NTuple{3, Int32}}
+
+const _MF_DESC_CACHE = WeakKeyDict{Any, Any}()
+
+function _build_descriptor_and_dims(mf::_AnyMultiFab)
+    mx, my, mz = Int32(0), Int32(0), Int32(0)
+    for e in AMReX._collect_raw_fab_batch(mf)
+        mx = max(mx, e.fab_nx)
+        my = max(my, e.fab_ny)
+        mz = max(mz, e.fab_nz)
+    end
+    return (AMReX.batched_mf_descriptor(mf), (mx, my, mz))
+end
+
+# Non-owning references may be temporaries for a MultiFab that C++ can free or replace.
+amrex_mf_descriptor_and_dims(mf::_AnyMultiFab)::_DescAndDims = _build_descriptor_and_dims(mf)
+function amrex_mf_descriptor_and_dims(mf::_OwnedMultiFab)::_DescAndDims
+    cached = get(_MF_DESC_CACHE, mf, nothing)
+    cached === nothing || return cached::_DescAndDims
+    pair = _build_descriptor_and_dims(mf)
+    _MF_DESC_CACHE[mf] = pair
+    return pair
+end
+
+amrex_mf_descriptor(mf::_AnyMultiFab) = amrex_mf_descriptor_and_dims(mf)[1]
+
+clear_amrex_descriptor_cache!()::Nothing = (empty!(_MF_DESC_CACHE); nothing)
+clear_amrex_descriptor_cache!(mf::_AnyMultiFab)::Nothing = (delete!(_MF_DESC_CACHE, mf); nothing)
+
+function with_amrex_stream(f::F, on_gpu::Bool; sync_on_exit::Bool = false) where {F}
+    (on_gpu && AMReX.is_gpu_build()) || return f()
+    nested = _AMREX_STREAM_DEPTH[] > 0
+    _AMREX_STREAM_DEPTH[] += 1
+    try
+        nested || return AMReX.with_julia_stream(f; sync_on_exit = sync_on_exit)
+        res = f()
+        sync_on_exit && AMReX.sync_julia_stream!()
+        return res
+    finally
+        _AMREX_STREAM_DEPTH[] -= 1
+    end
+end
+
+with_amrex_stream(f::F; sync_on_exit::Bool = false) where {F} =
+    with_amrex_stream(f, true; sync_on_exit = sync_on_exit)
+with_amrex_stream(f::F, mf::_AnyMultiFab; sync_on_exit::Bool = false) where {F} =
+    with_amrex_stream(f, AMReX.is_device_accessible(mf); sync_on_exit = sync_on_exit)
+function with_amrex_stream(f::F, g::AbstractAMReXGrid; sync_on_exit::Bool = false) where {F}
+    on_gpu = hasfield(typeof(g), :is_gpu) ? getfield(g, :is_gpu)::Bool : true
+    return with_amrex_stream(f, on_gpu; sync_on_exit = sync_on_exit)
+end
+
+@inline _host_array4(mf::AMReX.JlMultiFab, mfi) = AMReX.array4(mf, mfi)
+@inline _host_array4(mf::AMReX.JliMultiFab, mfi) = AMReX.iarray4(mf, mfi)
+
+@inline _grow_range(r::UnitRange{Int}, n::Int) = (first(r) - n):(last(r) + n)
+
+function _cells_fab!(f::F, rx, ry, rz, arrs::A, params::P)::Nothing where {F, A <: Tuple, P}
+    # A call left out of line prevents vectorization.
+    @inbounds for k in rz, j in ry, i in rx
+        @inline f(i, j, k, arrs..., params)
+    end
+    return nothing
+end
+
+function parallel_for_cells!(
+        f::F, on::_AnyMultiFab, mfs::M, params::P = nothing;
+        nghost::Union{Integer, NTuple{3, Integer}} = (0, 0, 0), workgroup::Int = 128,
+    )::Nothing where {F, M <: Tuple, P}
+    ng = _nghost3(nghost)
+    if AMReX.is_device_accessible(on)
+        _gpu_parallel_for_cells!(f, on, mfs, params, ng, workgroup)
+        return nothing
+    end
+    AMReX.each_fab(on; tiling = false) do mfi, vbx, _
+        rx, ry, rz = map(_grow_range, AMReX.bounds(vbx), ng)
+        arrs = map(mf -> _host_array4(mf, mfi), mfs)
+        _cells_fab!(f, rx, ry, rz, arrs, params)
+    end
+    return nothing
 end
 
 function __init__()

@@ -28,7 +28,8 @@ Heavy parallel, GPU, AMR, and dimensional-unit libraries live in `[weakdeps]` an
 
 | Extension | Trigger Package | Capabilities Enabled |
 |---|---|---|
-| `LingXiaoBaseAMReXExt` | `AMReX` | `AbstractAMReXGrid` forwarding, cell/node `Bit` mask updates, refinement region tagging |
+| `LingXiaoBaseAMReXExt` | `AMReX` | `AbstractAMReXGrid` forwarding, cell/node `Bit` mask updates, refinement region tagging, cached `MultiFab` descriptors, CPU `parallel_for_cells!` |
+| `LingXiaoBaseAMReXKAExt` | `AMReX`, `KernelAbstractions`, `Adapt` | GPU `parallel_for_cells!` |
 | `LingXiaoBaseCUDAExt` | `CUDA` | `cuda_backend`, `bind_local_gpu!`, `CuArray` workspaces, page-locked host staging |
 | `LingXiaoBaseKAExt` | `KernelAbstractions` | Backend-generic `device_workspace`, `allocate_backend`, and `sync_backend` |
 | `LingXiaoBaseMPIExt` | `MPI` | `MPI.Comm` collectives, node-local ranks, `comm_split`, GPU-aware point-to-point exchange |
