@@ -332,7 +332,7 @@ function BrioWuShockSpec(;
         va_over_c::Real = 0.06,
     )
     prof = _validate_profile(profile)
-    tfrac = t_end_frac === nothing ? (prof === :smoke ? 0.04 : 0.10) : Float64(t_end_frac)
+    tfrac = t_end_frac === nothing ? (prof === :smoke ? 0.04 : 0.1) : Float64(t_end_frac)
     return BrioWuShockSpec(
         prof, Float64(L_di), Float64(x0_frac),
         Float64(rho_L), Float64(p_L), Float64(By_L),
@@ -687,8 +687,8 @@ function ForceFreeReconnectionSpec(;
         B0::Real = 1.0,
         Bg::Real = 0.3,
         n0::Real = 1.0,
-        beta_i::Real = 0.50,
-        beta_e::Real = 0.10,
+        beta_i::Real = 0.5,
+        beta_e::Real = 0.1,
         perturb::Real = 0.05,
         gamma::Real = 5.0 / 3.0,
         electron_gamma::Real = 1.0,
